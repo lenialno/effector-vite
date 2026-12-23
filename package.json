@@ -2,12 +2,35 @@
   "name": "@lenialno/effector-vite",
   "version": "0.1.0",
   "description": "SIDs for effector in Vite 8 and Rolldown, without Babel: React, Vue, Solid, Svelte, Astro, Vike and Nuxt",
+  "keywords": [
+    "effector",
+    "effector-react",
+    "effector-vue",
+    "effector-solid",
+    "vite",
+    "vite-plugin",
+    "rolldown",
+    "rolldown-plugin",
+    "sid",
+    "ssr",
+    "vike",
+    "nuxt",
+    "nuxt-module"
+  ],
+  "homepage": "https://lenialno.github.io/effector-vite/",
+  "bugs": {
+    "url": "https://github.com/lenialno/effector-vite/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lenialno/effector-vite.git"
+  },
   "license": "MIT",
+  "author": "lenialno (https://github.com/lenialno)",
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist",
-    "docs"
+    "dist"
   ],
   "exports": {
     ".": "./dist/index.js",
@@ -26,14 +49,22 @@
     "./__internal/vike/solid/Wrapper": "./dist/vike/solid/Wrapper.js",
     "./package.json": "./package.json"
   },
+  "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
     "types": "tsc",
-    "format": "prettier --write src tests"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:package": "publint --strict && attw --pack . --profile esm-only",
+    "check": "npm run types && npm run format:check && npm run build && npm run lint:package && npm test",
+    "prepublishOnly": "npm run check"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "peerDependencies": {
     "effector": "^23.4.0",
@@ -97,6 +128,7 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@babel/core": "^8.1.9",
     "@brillout/json-serializer": "^0.5.27",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
@@ -113,6 +145,7 @@
     "nuxt": "^4.7.1",
     "patronum": "^2.3.0",
     "prettier": "^3.10.3",
+    "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rolldown": "^1.6.0",
