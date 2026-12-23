@@ -1,0 +1,148 @@
+import {createRequire} from 'module'
+import {resolve} from 'path'
+import type {Environment, Plugin, createFilter} from 'vite'
+import type {EffectorPluginOptions} from '../options'
+import {CoreOptions, createTransform} from './core'
+
+/** plugins whose refresh does not look at what a component file exports */
+const isSimpleRefresh = ({name}: Plugin) => name === 'solid'
+
+/** in a monorepo only a package with models may have it */
+function hasEffector(root: string) {
+  try {
+    createRequire(resolve(root, 'package.json')).resolve('effector')
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function createPlugin(
+  {hmr = true, ...options}: CoreOptions & Pick<EffectorPluginOptions, 'hmr'>,
+  filter: typeof createFilter,
+  /** by default the `root` of Vite */
+  projectRoot?: string,
+): Plugin[] {
+  const createBuild = createTransform(options)
+  /** in dev the client and the server are transformed at the same time */
+  const builds = new WeakMap<Environment, ReturnType<typeof createBuild>>()
+
+  /** the transform for the environment of this hook */
+  function getTransform({environment}: {environment: Environment}) {
+    let transform = builds.get(environment)
+    if (!transform) {
+      const {root} = environment.config
+      transform = createBuild(projectRoot || root, filter)
+      builds.set(environment, transform)
+    }
+    return transform
+  }
+
+  return [
+    {
+      name: 'effector',
+      enforce: 'pre',
+      config: ({root = '.', worker, optimizeDeps, environments}) => ({
+        /**
+         * An import added here is not seen by the scan of dependencies, and Vite
+         * would find `effector` late and reload the page. With `exclude` of the
+         * user it would be there twice, bundled and not.
+         */
+        optimizeDeps: {
+          include:
+            hasEffector(root) &&
+            ![optimizeDeps, environments?.client?.optimizeDeps].some(options =>
+              options?.exclude?.includes('effector'),
+            )
+              ? ['effector']
+              : [],
+        },
+        /**
+         * A build takes only these plugins for workers, and the dev server takes
+         * all of them.
+         */
+        worker: worker?.plugins
+          ? {}
+          : {
+              plugins: () =>
+                createPlugin({hmr, ...options}, filter, projectRoot),
+            },
+      }),
+      buildStart() {
+        /**
+         * `this.parse` of Vite 7 does not read TypeScript. Without this check
+         * stores in .ts files would get no sids, and the build would not tell
+         * about it.
+         */
+        if (!this.meta.rolldownVersion) {
+          this.error('@lenialno/effector-vite needs Vite 8 or newer')
+        }
+        /** tsdown with `fromVite` takes plugins from the config of Vite */
+        if (!this.environment) {
+          this.error('use @lenialno/effector-vite/rolldown outside of Vite')
+        }
+        /** a unit would get two sids, and the options may be different */
+        const {plugins} = this.environment
+        if (plugins.filter(({name}) => name === 'effector').length > 1) {
+          this.error('@lenialno/effector-vite is in the config twice')
+        }
+      },
+      transform: {
+        /**
+         * The sid holds a line and a column, and they have to be taken from the
+         * source file: compilers of components make different code for the
+         * client and for the server, so after them the same store would get two
+         * sids and lose its state on hydration. `enforce` is not enough, since
+         * the plugins of Solid and of Svelte have it too.
+         */
+        order: 'pre',
+        filter: {
+          /** SolidStart has virtual modules with the name of a file in a query */
+          id: /^[^?]*\.(?:[cm]?[jt]sx?|vue|svelte)(?:$|[?#])|\.astro\?.*type=script/,
+        },
+        handler(code, id) {
+          const {environment} = this
+          const {server, consumer, cacheDir} = environment.config
+          /**
+           * A dependency bundled by Vite. The folder may be set to any place,
+           * not only to node_modules.
+           */
+          if (id.startsWith(`${cacheDir}/`)) return
+          /**
+           * On the server the old version of a module may still answer a
+           * request, and a region cleared under it breaks that request.
+           */
+          const isHot =
+            hmr &&
+            consumer === 'client' &&
+            environment.mode === 'dev' &&
+            server.hmr !== false
+          const acceptsAnyExports =
+            isHot && environment.plugins.some(isSimpleRefresh)
+          return getTransform(this)(this, code, id, {isHot, acceptsAnyExports})
+        },
+      },
+    },
+    {
+      /**
+       * The code between `---` runs only on the server, so its sids have nothing
+       * to match and may come from compiled code. The source does not suit: it
+       * may have `return` outside of a function, which is a syntax error.
+       */
+      name: 'effector:astro',
+      transform: {
+        filter: {
+          id: {
+            /** `Card.astro?container` is a component for the Container API */
+            include: /\.astro(?:$|\?)/,
+            /** a script and a style of the page, and the file as a string */
+            exclude: /[?&](?:astro|url|raw|direct)(?:[&=]|$)/,
+          },
+        },
+        handler(code, id) {
+          return getTransform(this)(this, code, id)
+        },
+      },
+    },
+  ]
+}

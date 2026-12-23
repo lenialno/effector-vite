@@ -1,0 +1,131 @@
+{
+  "name": "@lenialno/effector-vite",
+  "version": "0.1.0",
+  "description": "SIDs for effector in Vite 8 and Rolldown, without Babel: React, Vue, Solid, Svelte, Astro, Vike and Nuxt",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./rolldown": "./dist/rolldown.js",
+    "./nuxt": "./dist/nuxt.js",
+    "./vike": "./dist/vike/index.js",
+    "./vike/react/config": "./dist/vike/react/+config.js",
+    "./vike/vue/config": "./dist/vike/vue/+config.js",
+    "./vike/solid/config": "./dist/vike/solid/+config.js",
+    "./__internal/vike/onCreatePageContext": "./dist/vike/onCreatePageContext.js",
+    "./__internal/vike/client": "./dist/vike/client.js",
+    "./__internal/vike/react/Wrapper": "./dist/vike/react/Wrapper.js",
+    "./__internal/vike/react/onAfterRenderHtml": "./dist/vike/react/onAfterRenderHtml.js",
+    "./__internal/vike/vue/onCreateApp": "./dist/vike/vue/onCreateApp.js",
+    "./__internal/vike/vue/onBeforeRenderClient": "./dist/vike/vue/onBeforeRenderClient.js",
+    "./__internal/vike/solid/Wrapper": "./dist/vike/solid/Wrapper.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "types": "tsc",
+    "format": "prettier --write src tests"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "effector": "^23.4.0",
+    "effector-react": "^23.0.0",
+    "effector-solid": "^0.23.0",
+    "effector-vue": "^23.2.0",
+    "nuxt": ">=4.5.0",
+    "react": ">=16.8.0",
+    "rolldown": ">=1.0.0-rc.9",
+    "solid-js": "^1.3.0",
+    "svelte": "^5.0.0",
+    "vike": ">=0.5.0",
+    "vike-react": ">=0.6.0",
+    "vike-solid": ">=0.8.0",
+    "vike-vue": ">=0.9.0",
+    "vite": ">=8.0.0",
+    "vue": "^3.3.0"
+  },
+  "peerDependenciesMeta": {
+    "effector-react": {
+      "optional": true
+    },
+    "effector-solid": {
+      "optional": true
+    },
+    "effector-vue": {
+      "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "rolldown": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vike": {
+      "optional": true
+    },
+    "vike-react": {
+      "optional": true
+    },
+    "vike-solid": {
+      "optional": true
+    },
+    "vike-vue": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@brillout/json-serializer": "^0.5.27",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "devalue": "^6.0.4",
+    "effector": "^23.5.2",
+    "effector-react": "^23.3.0",
+    "effector-solid": "^0.23.0",
+    "effector-vue": "^23.3.1",
+    "nuxt": "^4.7.1",
+    "patronum": "^2.3.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rolldown": "^1.6.0",
+    "solid-js": "^1.9.21",
+    "svelte": "^5.63.0",
+    "tsdown": "^0.23.11",
+    "typescript": "^5.9.3",
+    "vike": "^0.5.1",
+    "vike-react": "^0.6.35",
+    "vike-solid": "^0.8.11",
+    "vike-vue": "^0.9.18",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  }
+}
