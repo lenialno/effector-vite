@@ -1,0 +1,31 @@
+name: Proposal
+description: A new option, a framework or a library that should work without settings
+labels: ['enhancement', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: Open a proposal before a large pull request, so the work is agreed before it is done.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you cannot do today, and how you work around it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What to add or change. An example of the config or the code helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Pull request
+      options:
+        - label: I can make it myself

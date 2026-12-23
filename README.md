@@ -1,10 +1,34 @@
-# @lenialno/effector-vite
+<a href="https://lenialno.github.io/effector-vite/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lenialno/effector-vite/main/brand/png/readme-header-dark.png">
+    <img alt="effector-vite" src="https://raw.githubusercontent.com/lenialno/effector-vite/main/brand/png/readme-header-light.png" width="100%">
+  </picture>
+</a>
 
-Adds [sids](https://effector.dev/en/explanation/sids/) to [effector](https://effector.dev) units in Vite 8, without Babel. Works with React, Vue, Solid, Svelte, Astro, Vike, Nuxt and plain Rolldown.
+[![npm](https://img.shields.io/npm/v/@lenialno/effector-vite?label=npm&labelColor=151515&color=8A3FFC)](https://www.npmjs.com/package/@lenialno/effector-vite)
+[![downloads](https://img.shields.io/npm/dm/@lenialno/effector-vite?labelColor=151515&color=8A3FFC)](https://www.npmjs.com/package/@lenialno/effector-vite)
+[![ci](https://github.com/lenialno/effector-vite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lenialno/effector-vite/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/lenialno/effector-vite?labelColor=151515&color=8A3FFC)](https://github.com/lenialno/effector-vite/blob/main/LICENSE)
 
-`serialize(scope)` and `fork({values})` find a store by its sid. This plugin writes sids at build time with the parser of Rolldown, so a project with SSR does not need `effector/babel-plugin` or `@effector/swc-plugin`. It has no dependencies of its own.
+[Documentation](https://lenialno.github.io/effector-vite/) | [Документация на русском](https://lenialno.github.io/effector-vite/ru/)
 
-This is a community package, not an official one of the effector team.
+A Vite 8 plugin that adds [sids](https://lenialno.github.io/effector-vite/guide/sids) and names to [effector](https://effector.dev) units. Server rendering with effector needs them: `serialize(scope)` and `fork({values})` find a store by its sid.
+
+```diff
+ import {createEvent, createStore} from 'effector'
+
+-export const inc = createEvent()
+-export const $count = createStore(0)
++export const inc = createEvent({name: "inc", sid: "RtMewk8x"})
++export const $count = createStore(0, {name: "$count", sid: "Yiiho7fo"})
+
+ $count.on(inc, x => x + 1)
+```
+
+- **Nothing else to install.** The parser of Rolldown, which Vite 8 already has, reads the code. No Babel, no SWC, no dependencies.
+- **Stable sids.** Separate builds of the server and the client get the same ones.
+- **A scope for every request** in Vike and Nuxt, with its values sent to the browser.
+- **Hot updates without duplicates.** Subscriptions of the previous version of a module are removed.
 
 ## Install
 
@@ -12,7 +36,15 @@ This is a community package, not an official one of the effector team.
 npm install -D @lenialno/effector-vite
 ```
 
-It needs Vite 8, effector 23.4 and Node 20.19 or newer. With Vike install it [without `-D`](#vike).
+```bash
+pnpm add -D @lenialno/effector-vite
+```
+
+```bash
+yarn add -D @lenialno/effector-vite
+```
+
+It needs Vite 8, effector 23.4 or newer, and Node 20.19 or 22.12 and newer. With Vike the package goes to `dependencies`, without `-D`.
 
 ```ts
 // vite.config.ts
@@ -25,215 +57,39 @@ export default defineConfig({
 })
 ```
 
-The place in the list does not matter.
+Do you have `effector/babel-plugin` or `@effector/swc-plugin`? Remove it, see [Moving from Babel or SWC](https://lenialno.github.io/effector-vite/guide/migration).
 
 ## Frameworks
 
-| Framework      | What to add                                               |
-| -------------- | --------------------------------------------------------- |
-| React          | `[effector(), react()]`                                   |
-| React Router   | `[effector(), reactRouter()]`                             |
-| TanStack Start | `[effector(), tanstackStart(), react()]`                  |
-| Vue            | `[effector(), vue()]`                                     |
-| Solid          | `[effector(), solid()]`                                   |
-| SolidStart 2   | `[effector(), solidStart(), nitro()]`                     |
-| Svelte 5       | `[effector(), svelte()]`                                  |
-| SvelteKit      | `[effector(), sveltekit()]`                               |
-| Astro          | `vite: {plugins: [effector()]}` in `astro.config.mjs`     |
-| Vike           | `[effector(), vike(), react()]` and an [extension](#vike) |
-| Nuxt           | a [module](#nuxt) in place of the plugin                  |
+| Framework                                                                          | What to add                                      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [React](https://lenialno.github.io/effector-vite/frameworks/react)                 | `[effector(), react()]`                          |
+| [React Router](https://lenialno.github.io/effector-vite/frameworks/react-router)   | `[effector(), reactRouter()]`                    |
+| [TanStack Start](https://lenialno.github.io/effector-vite/frameworks/react-router) | `[effector(), tanstackStart(), react()]`         |
+| [Vue](https://lenialno.github.io/effector-vite/frameworks/vue)                     | `[effector(), vue()]`                            |
+| [Nuxt](https://lenialno.github.io/effector-vite/frameworks/nuxt)                   | `modules: ['@lenialno/effector-vite/nuxt']`      |
+| [Solid](https://lenialno.github.io/effector-vite/frameworks/solid)                 | `[effector(), solid()]`                          |
+| [SolidStart 2](https://lenialno.github.io/effector-vite/frameworks/solid)          | `[effector(), solidStart(), nitro()]`            |
+| [Svelte 5](https://lenialno.github.io/effector-vite/frameworks/svelte)             | `[effector(), svelte()]`                         |
+| [SvelteKit](https://lenialno.github.io/effector-vite/frameworks/svelte)            | `[effector(), sveltekit()]`                      |
+| [Astro](https://lenialno.github.io/effector-vite/frameworks/astro)                 | `vite: {plugins: [effector()]}`                  |
+| [Vike](https://lenialno.github.io/effector-vite/frameworks/vike)                   | `[effector(), vike(), react()]` and an extension |
+| [Rolldown, tsdown](https://lenialno.github.io/effector-vite/frameworks/rolldown)   | `@lenialno/effector-vite/rolldown`               |
 
-How to make a scope for a request and pass its values to the browser: [docs/ssr.md](./docs/ssr.md).
+## Documentation
 
-### Vike
+- [Getting started](https://lenialno.github.io/effector-vite/guide/getting-started)
+- [Server rendering](https://lenialno.github.io/effector-vite/guide/ssr): a scope for every request and its values in the browser
+- [Factories](https://lenialno.github.io/effector-vite/guide/factories): functions that create units
+- [Options](https://lenialno.github.io/effector-vite/guide/options)
+- [Limits](https://lenialno.github.io/effector-vite/guide/limits)
 
-The extension creates a scope for every request, provides it to components and sends its values to the browser. There is one for `vike-react` 0.6, `vike-vue` 0.9 and `vike-solid` 0.8 or newer, all with `vike` 0.5 or newer.
+## Contributing
 
-The server imports the extension at run time, so it goes to `dependencies`:
+Issues and pull requests are welcome. [CONTRIBUTING.md](https://github.com/lenialno/effector-vite/blob/main/CONTRIBUTING.md) says how to run the project and what a pull request needs. For a bug, a small repository or a StackBlitz project that shows it helps most.
 
-```bash
-npm install @lenialno/effector-vite
-```
-
-```ts
-// pages/+config.ts
-import type {Config} from 'vike/types'
-import vikeReact from 'vike-react/config'
-import vikeEffector from '@lenialno/effector-vite/vike/react/config'
-
-export default {
-  extends: [vikeReact, vikeEffector],
-} satisfies Config
-```
-
-For Vue and Solid the paths are `@lenialno/effector-vite/vike/vue/config` and `@lenialno/effector-vite/vike/solid/config`. Bindings are taken from `effector-react`, `effector-vue` or `effector-solid`, so install the one you need. Put the extension in the root config: with `vike-vue` a layout that is already on the page gets no scope from a config of a single page.
-
-The scope is `pageContext.effectorScope` in hooks:
-
-```ts
-// pages/item/@id/+data.ts
-import {allSettled} from 'effector'
-import type {PageContextServer} from 'vike/types'
-import {loadItemFx} from '../../../model'
-
-export async function data(pageContext: PageContextServer) {
-  await allSettled(loadItemFx, {
-    scope: pageContext.effectorScope,
-    params: pageContext.routeParams.id,
-  })
-}
-```
-
-Components call `useUnit` as usual. In the browser there is one scope for the whole visit. On navigation it takes the stores that the server changed and keeps the rest.
-
-`+onCreatePageContext` of the project runs before the extension. Call `getScope` there:
-
-```ts
-// pages/+onCreatePageContext.server.ts
-import {getScope} from '@lenialno/effector-vite/vike'
-import {allSettled} from 'effector'
-import type {PageContextServer} from 'vike/types'
-import {sessionOpened} from '../model'
-
-export async function onCreatePageContext(pageContext: PageContextServer) {
-  await allSettled(sessionOpened, {
-    scope: getScope(pageContext),
-    params: pageContext.headers?.cookie,
-  })
-}
-```
-
-To replace handlers, set your own scope there, before anything reads it: `pageContext.effectorScope = fork({handlers: [[loadItemFx, mock]]})`. In the browser only the first one counts, because it lives for the whole visit. In `+onPrerenderStart` every copy of `pageContext`, for example one for each locale, gets a scope of its own that starts from the scope of the original.
-
-In `+Head` and `+title` of `vike-solid` there is no `<Provider>`. Read a store with `pageContext.effectorScope.getState($user)`.
-
-The React extension sets `injectScriptsAt: 'HTML_END'`. With `stream: true` a store may change under a late `<Suspense>`, and its value is known only at the end of HTML.
-
-### Nuxt
-
-```ts
-// nuxt.config.ts
-export default defineNuxtConfig({
-  modules: ['@lenialno/effector-vite/nuxt'],
-})
-```
-
-The module needs Nuxt 4.5 and `effector-vue` 23.2 or newer. It adds sids and makes a scope for every request:
-
-```vue
-<script setup lang="ts">
-const {$effectorScope: scope} = useNuxtApp()
-await callOnce(() => allSettled(pageOpened, {scope}))
-const user = useUnit($user)
-</script>
-```
-
-A page from `routeRules` with `prerender`, `swr` or `isr` brings its values too, both on the first load and on navigation.
-
-These functions need no import:
-
-- from `effector`: `createStore`, `createEvent`, `createEffect`, `sample`, `combine`, `attach`, `restore`, `merge`, `split`, `createApi`, `allSettled`, `scopeBind`
-- from `effector-vue/composition`: `useUnit`, `useStoreMap`, `useVModel`, `useGate`, `createGate`
-
-TypeScript does not see them in the `shared` folder, so import them there from `effector`.
-
-Options go to the `effector` key. All options of the plugin work there. Two more are `autoImports: false`, which turns auto imports off, and `scope: false`, for a project that makes scopes itself.
-
-### What goes to the browser
-
-Vike and Nuxt send every changed store that has a sid. Set `serialize: 'ignore'` for a store with a secret.
-
-- `Date`, `Map`, `Set` and `BigInt` keep their type.
-- An object with `toJSON` becomes what it returns, another instance of a class becomes a plain object. In Nuxt a [payload plugin](https://nuxt.com/docs/4.x/api/composables/use-nuxt-app#payload) keeps the class.
-- A store with a value that cannot be sent, a function for example, is left out, and the server prints its sid.
-- An error keeps `name`, `message`, `code`, `status`, `data` and other fields of its own. The stack, `cause`, the request and its headers stay on the server.
-
-### Rolldown and tsdown
-
-```ts
-// rolldown.config.ts
-import effector from '@lenialno/effector-vite/rolldown'
-
-export default {
-  input: 'src/index.ts',
-  external: ['effector'],
-  plugins: [effector()],
-}
-```
-
-A library built this way ships with sids inside. Its users do not have to transform it.
-
-## Options
-
-```ts
-effector({
-  factories: ['./src/shared/createCounter', '@acme/effector-kit'],
-})
-```
-
-| Option                         | Default              | What it does                                                                                         |
-| ------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `factories`                    | `[]`                 | Modules with functions that create units. Every call gets its own sids. See below.                   |
-| `include`                      | scripts, components  | Files to transform                                                                                   |
-| `exclude`                      | `/\/node_modules\//` | Files to skip. Your value replaces the default one.                                                  |
-| `hmr`                          | `true`               | Removes subscriptions of the previous version of a module on a hot update. Dev and the browser only. |
-| `addNames`                     | `true`               | Adds names of variables to units                                                                     |
-| `addLoc`                       | `false`              | Adds the place in the code to units, for effector-inspector                                          |
-| `debugSids`                    | `false`              | Adds the path and the name of the unit to its sid                                                    |
-| `autoImports`                  | `false`              | For projects where a tool adds imports of effector: the list of names that it adds, or `true`        |
-| `transformLegacyDomainMethods` | `false`              | Transforms `anything.createStore()`, not only methods of a domain from the same file                 |
-
-With `autoImports: true` every `merge`, `split` or `sample` without an import counts as a function of effector, even if the tool takes it from lodash. A list is safer.
-
-### Sids
-
-A sid is a hash of the name of the package, the path of the file inside it and the place in the code. The package is the closest `package.json` with a name. So the server and the client get the same sids even if they are built from different folders of a monorepo.
-
-- Give every package a name of its own: files of two packages with the same name may share sids.
-- Keep a `package.json` in a folder with shared code or above it. Without one the path starts at the closest common folder of the file and the project.
-
-### Factories
-
-A function that creates units is one place in the code, so all its calls would share sids. List its module, and each call gets its own:
-
-```ts
-// src/shared/createCounter.ts
-export const createCounter = () => {
-  const inc = createEvent()
-  const $count = createStore(0).on(inc, x => x + 1)
-  return {$count, inc}
-}
-```
-
-A path starts from the root of the project. An alias works too. These packages are in the list already: `patronum`, `@farfetched/core`, `@withease/factories`, `effector-action`, `@effector/router`, `@effector-reform/core`, `@effector/reflect`.
-
-## Moving from Babel or SWC
-
-1. Remove `effector/babel-plugin` or `@effector/swc-plugin` from the config. Two transforms in one project give a unit two sids, and one of them is lost.
-2. Copy `factories`, `addNames`, `addLoc` and `debugSids`. They mean the same.
-3. Set `transformLegacyDomainMethods: true` if domains are imported from another file: `domain.createStore()`. Both old plugins do it by default.
-4. If the project has `atomic-router`, add it: `factories: ['atomic-router']`. `effector/babel-plugin` has it in its list, this plugin does not.
-5. Build the server and the client again. Sids differ from the ones that Babel gave.
-
-If Babel stays for another plugin, React Compiler for example, only the plugin of effector has to go.
-
-## Limits
-
-- Units in `.mdx` and `.svx` files get no sid. Keep them in `.ts` files.
-- After an edit of a model in dev its stores go back to their defaults.
-- Vike and other servers with `ssrLoadModule` keep subscriptions of the previous version of a module until a restart. In the browser they are removed.
-- A unit from a function called right in the arguments, `sample({clock: createTimer(), target})`, stays after an edit. Add the module of the function to `factories`.
-- `domain.onCreateStore(...)` in a function that takes the domain as a parameter runs twice for a new store after an edit of its file. Import the domain instead.
-- A function from `createPersist` of effector-storage that comes from another file needs a name that starts with `persist`. With another name it may stop saving after an edit until a reload.
-- Workers get sids too. If the project has its own `worker.plugins`, add the plugin there: `worker: {plugins: () => [effector()]}`.
-- For `effector/compat` set an alias from `effector` to it. Otherwise libraries bring a second copy of effector.
-- In Vue a subscription in a plain `<script>`, `$store.watch(...)` for example, doubles after an edit of the component. Keep it in a `.ts` file.
-- TanStack Start splits a route file into parts and may load its units twice. Keep units in a model file, or set `codeSplittingOptions: {defaultBehavior: []}`.
-- In Astro units between the `---` lines are created again for every request. Import them from a `.ts` file.
-- `<Gate />` of effector-solid 0.23 does not open inside of `<Provider>`. `useGate` works.
-- In Vike a store that the server left at its default keeps the value it had in the browser.
-- Preact is not checked.
+This is a community package, not an official one of the effector team.
 
 ## License
 
-MIT
+[MIT](https://github.com/lenialno/effector-vite/blob/main/LICENSE)

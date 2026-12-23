@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerability
+    url: https://github.com/lenialno/effector-vite/security/advisories/new
+    about: Report it in private, not in an issue.
+  - name: Documentation
+    url: https://lenialno.github.io/effector-vite/
+    about: Setup for every framework, options and limits.
+  - name: Question about effector itself
+    url: https://effector.dev/en/introduction/community/
+    about: Chats of the effector community. This repository is only about the plugin.

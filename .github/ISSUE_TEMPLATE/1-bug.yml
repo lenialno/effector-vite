@@ -1,0 +1,67 @@
+name: Bug
+description: The build fails, a unit has no sid, values do not reach the browser, a hot update breaks something
+labels: ['bug', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: Search the [open issues](https://github.com/lenialno/effector-vite/issues) and the [limits](https://github.com/lenialno/effector-vite#limits) first. Remove tokens and private addresses from what you paste.
+  - type: input
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: A link to a small repository or a StackBlitz project. Without one a bug is often impossible to find.
+      placeholder: https://stackblitz.com/edit/...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+      description: Steps, and the error from the terminal or the browser console.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework
+      options:
+        - React
+        - React Router
+        - TanStack Start
+        - Vue
+        - Solid
+        - SolidStart
+        - Svelte
+        - SvelteKit
+        - Astro
+        - Vike
+        - Nuxt
+        - Rolldown or tsdown without Vite
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `npx envinfo --system --binaries --npmPackages "{vite,rolldown,effector*,@lenialno/*,vike*,nuxt}"`
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: Where it happens
+      multiple: true
+      options:
+        - vite dev
+        - vite build
+        - After a hot update
+        - On the server
+        - In the browser
