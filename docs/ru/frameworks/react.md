@@ -1,0 +1,103 @@
+# React
+
+```ts
+// vite.config.ts
+import effector from '@lenialno/effector-vite'
+import react from '@vitejs/plugin-react'
+import {defineConfig} from 'vite'
+
+export default defineConfig({
+  plugins: [effector(), react()],
+})
+```
+
+Привязки лежат в `effector-react`:
+
+::: code-group
+
+```bash [npm]
+npm install effector effector-react
+```
+
+```bash [pnpm]
+pnpm add effector effector-react
+```
+
+```bash [yarn]
+yarn add effector effector-react
+```
+
+```bash [bun]
+bun add effector effector-react
+```
+
+:::
+
+Для приложения без сервера этого достаточно.
+
+React Compiler работает рядом с плагином в обоих вариантах `@vitejs/plugin-react`:
+
+```ts
+// oxc-transform-react
+plugins: [effector(), react({compiler: true})]
+
+// @rolldown/plugin-babel with babel-plugin-react-compiler
+plugins: [effector(), react(), babel({presets: [reactCompilerPreset()]})]
+```
+
+`effector/babel-plugin` не нужен ни в одном из них.
+
+## Серверный рендеринг
+
+Модель и то, как значения попадают в HTML, описаны на странице [Серверный рендеринг](../guide/ssr.md).
+
+```tsx
+// src/entry-server.tsx
+import {allSettled, fork, serialize} from 'effector'
+import {Provider} from 'effector-react'
+import {renderToString} from 'react-dom/server'
+import {App} from './App'
+import {appStarted} from './model'
+
+export async function render(id: number) {
+  const scope = fork()
+  await allSettled(appStarted, {scope, params: {id}})
+  const html = renderToString(
+    <Provider value={scope}>
+      <App />
+    </Provider>,
+  )
+  return {html, values: serialize(scope)}
+}
+```
+
+```tsx
+// src/entry-client.tsx
+import {fork} from 'effector'
+import {Provider} from 'effector-react'
+import {hydrateRoot} from 'react-dom/client'
+import {App} from './App'
+
+const scope = fork({values: window.__VALUES__})
+hydrateRoot(
+  document.getElementById('root')!,
+  <Provider value={scope}>
+    <App />
+  </Provider>,
+)
+```
+
+`useUnit` берёт скоуп из `<Provider>`:
+
+```tsx
+// src/App.tsx
+import {useUnit} from 'effector-react'
+import {$item} from './model'
+
+export function App() {
+  const item = useUnit($item)
+  return <h1>{item?.title}</h1>
+}
+```
+
+Если у роутера свой сервер, смотрите [React Router и TanStack Start](./react-router.md) или [Vike](./vike.md).

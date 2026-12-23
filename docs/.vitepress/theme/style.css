@@ -1,0 +1,53 @@
+/** colors of brand/BRAND.md, the accent is darker or lighter in text to stay readable */
+:root {
+  --vp-c-brand-1: #7424e0;
+  --vp-c-brand-2: #8a3ffc;
+  --vp-c-brand-3: #7d32ee;
+  --vp-c-brand-soft: rgba(138, 63, 252, 0.12);
+  --vp-c-bg-alt: #f5f4f1;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(
+    100deg,
+    #5b2bff,
+    #c91fd6 45%,
+    #ff2e78 90%
+  );
+  --vp-home-hero-image-background-image: linear-gradient(
+    -45deg,
+    rgba(201, 31, 214, 0.35) 50%,
+    rgba(25, 145, 255, 0.35) 50%
+  );
+  --vp-home-hero-image-filter: blur(56px);
+}
+
+.dark {
+  --vp-c-brand-1: #c4a1ff;
+  --vp-c-brand-2: #ae80ff;
+  --vp-c-brand-3: #7d32ee;
+  --vp-c-brand-soft: rgba(138, 63, 252, 0.24);
+  --vp-c-bg: #0e0e0f;
+  --vp-c-bg-alt: #161617;
+  --vp-c-bg-elv: #1a1a1c;
+  --vp-c-bg-soft: #1a1a1c;
+  --vp-home-hero-name-background: linear-gradient(
+    100deg,
+    #8a63ff,
+    #e04be8 45%,
+    #ff6a9c 90%
+  );
+  --vp-home-hero-image-background-image: linear-gradient(
+    -45deg,
+    rgba(194, 43, 224, 0.6) 50%,
+    rgba(46, 139, 255, 0.6) 50%
+  );
+}
+
+@media (min-width: 640px) {
+  :root {
+    --vp-home-hero-image-filter: blur(72px);
+  }
+}
+
+.VPNavBarTitle .logo {
+  height: 28px;
+}
