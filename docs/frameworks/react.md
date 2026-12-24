@@ -1,4 +1,10 @@
+---
+description: 'effector in a React application on Vite 8: the config, React Compiler, and server rendering with values of stores in the browser.'
+---
+
 # React
+
+Add the plugin, and units of effector get sids and names. An application without a server needs nothing else. If the server renders the page, two entries carry values of stores to the browser, and their code is below.
 
 ```ts
 // vite.config.ts
@@ -33,8 +39,6 @@ bun add effector effector-react
 
 :::
 
-This is all for an application without a server.
-
 React Compiler works next to the plugin, in both setups of `@vitejs/plugin-react`:
 
 ```ts
@@ -49,7 +53,7 @@ plugins: [effector(), react(), babel({ presets: [reactCompilerPreset()] })]
 
 ## Server rendering
 
-The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
+The server makes a scope, fills it and returns HTML with its values. The browser makes a scope from these values. The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
 
 ```tsx
 // src/entry-server.tsx
@@ -80,7 +84,7 @@ import { App } from './App'
 
 const scope = fork({ values: window.__VALUES__ })
 hydrateRoot(
-  document.getElementById('root')!,
+  document.getElementById('app')!,
   <Provider value={scope}>
     <App />
   </Provider>,

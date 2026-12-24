@@ -1,4 +1,10 @@
+---
+description: 'effector в приложении на React и Vite 8: конфиг, React Compiler и серверный рендеринг со значениями сторов в браузере.'
+---
+
 # React
+
+Добавьте плагин, и юниты effector получат sid и имена. Приложению без сервера больше ничего не нужно. Если страницу рендерит сервер, значения сторов в браузер переносят две точки входа, их код ниже.
 
 ```ts
 // vite.config.ts
@@ -33,8 +39,6 @@ bun add effector effector-react
 
 :::
 
-Для приложения без сервера этого достаточно.
-
 React Compiler работает рядом с плагином в обоих вариантах `@vitejs/plugin-react`:
 
 ```ts
@@ -49,7 +53,7 @@ plugins: [effector(), react(), babel({ presets: [reactCompilerPreset()] })]
 
 ## Серверный рендеринг
 
-Модель и то, как значения попадают в HTML, описаны на странице [Серверный рендеринг](../guide/ssr.md).
+Сервер создаёт скоуп, заполняет его и возвращает HTML вместе со значениями. Браузер создаёт скоуп из этих значений. Модель и то, как значения попадают в HTML, описаны на странице [Серверный рендеринг](../guide/ssr.md).
 
 ```tsx
 // src/entry-server.tsx
@@ -80,7 +84,7 @@ import { App } from './App'
 
 const scope = fork({ values: window.__VALUES__ })
 hydrateRoot(
-  document.getElementById('root')!,
+  document.getElementById('app')!,
   <Provider value={scope}>
     <App />
   </Provider>,

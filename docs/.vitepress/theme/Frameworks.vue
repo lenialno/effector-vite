@@ -17,14 +17,14 @@ const pages = [
   ['Rolldown', 'rolldown'],
 ]
 const { lang } = useData()
-const isRu = computed(() => lang.value === 'ru')
+const isRussian = computed(() => lang.value === 'ru')
 </script>
 
 <template>
-  <nav class="frameworks" :aria-label="isRu ? 'Фреймворки' : 'Frameworks'">
+  <nav class="frameworks" :aria-label="isRussian ? 'Фреймворки' : 'Frameworks'">
     <ul>
       <li v-for="[name, page] in pages" :key="name">
-        <a :href="withBase(`${isRu ? '/ru' : ''}/frameworks/${page}`)">
+        <a :href="withBase(`${isRussian ? '/ru' : ''}/frameworks/${page}`)">
           {{ name }}
         </a>
       </li>

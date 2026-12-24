@@ -2,13 +2,13 @@
 /** what the plugin adds is marked, the rest of the line stays as it was */
 const lines = [
   {
-    start: 'const inc = createEvent(',
-    added: "{sid: 'RtMewk8x'}",
+    start: 'const increment = createEvent(',
+    added: '{ name: "increment", sid: "sxiX28sz" }',
     end: ')',
   },
   {
     start: 'const $count = createStore(0',
-    added: ", {sid: 'Yiiho7fo'}",
+    added: ', { name: "$count", sid: "Oh9KQkr8" }',
     end: ')',
   },
 ]
@@ -17,7 +17,7 @@ const lines = [
 <template>
   <figure class="insert" aria-label="counter.ts">
     <figcaption>counter.ts</figcaption>
-    <pre><code><span v-for="(line, index) in lines" :key="line.start" class="line">{{ line.start }}<mark :style="{'--order': index, '--size': `${line.added.length}ch`}">{{ line.added }}</mark>{{ line.end }}</span></code></pre>
+    <pre><code><span v-for="(line, index) in lines" :key="line.start" class="line">{{ line.start }}<mark :style="{ '--order': index, '--size': `${line.added.length}ch` }">{{ line.added }}</mark>{{ line.end }}</span></code></pre>
   </figure>
 </template>
 
@@ -61,7 +61,7 @@ mark {
   vertical-align: bottom;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
   mark {
     animation: insert 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     animation-delay: calc(0.5s + var(--order) * 0.35s);
@@ -74,10 +74,20 @@ mark {
   }
 }
 
-@media (max-width: 480px) {
+/** the added part goes to a line of its own if there is no room */
+@media (max-width: 640px) {
   pre {
-    padding: 16px 12px;
-    font-size: 10.5px;
+    padding: 14px 10px;
+    font-size: min(12px, 3.1vw);
+    line-height: 22px;
+  }
+
+  .line {
+    white-space: pre-wrap;
+  }
+
+  .line + .line {
+    margin-top: 10px;
   }
 }
 </style>

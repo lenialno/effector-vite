@@ -1,4 +1,10 @@
+---
+description: 'Все опции плагина со значениями по умолчанию: factories, include, exclude, hmr, имена, место в коде, отладочные sid, автоимпорты, домены и forceScope.'
+---
+
 # Опции
+
+Ни одна опция не обязательна: `effector()` работает и без них. Сначала посмотрите на `factories`. Она нужна, если юниты создают функции проекта.
 
 ```ts
 // vite.config.ts
@@ -22,7 +28,8 @@ export default defineConfig({
 | `addLoc`                       | `false`              | Добавляет юнитам место в коде, для effector-inspector                                                                 |
 | `debugSids`                    | `false`              | Добавляет к sid путь и имя юнита                                                                                      |
 | `autoImports`                  | `false`              | Для проектов, где импорты effector добавляет инструмент                                                               |
-| `transformLegacyDomainMethods` | `false`              | Обрабатывает `anything.createStore()`, а не только методы домена из того же файла                                     |
+| `transformLegacyDomainMethods` | `false`              | Обрабатывает методы доменов, которые созданы не в этом же файле, например `app.createStore()`                         |
+| `forceScope`                   | `false`              | `useUnit` и другие хуки бросают ошибку, если над компонентом нет scope                                                |
 
 ## `include` и `exclude`
 
@@ -36,7 +43,7 @@ effector({
 
 ## `addNames`
 
-Имена видны в production-сборке. Чтобы их скрыть, выключите опцию. Сначала задайте `key` каждому `persist` из effector-storage: без него ключом служит имя стора, а без имени `persist` падает с ошибкой `Key or name is not defined`.
+Имена видны в production-сборке. Чтобы их скрыть, выключите опцию и не включайте `addLoc` и `debugSids`: они снова добавят имена. Сначала задайте `key` каждому `persist` из effector-storage: без него ключом служит имя стора, а без имени `persist` падает с ошибкой `Key or name is not defined`.
 
 ## `autoImports`
 
@@ -54,4 +61,23 @@ effector({
 
 ## `transformLegacyDomainMethods`
 
-По умолчанию плагин узнаёт домен только в файле, где он создан: `const app = createDomain()`, затем `app.createStore(0)`. Включите опцию, если домены импортируются из других файлов. Тогда любой `something.createStore()` считается вызовом домена.
+По умолчанию плагин узнаёт домен только в файле, где он создан: `const app = createDomain()`, затем `app.createStore(0)`. Стор любого другого домена не получает sid и теряет значение с сервера.
+
+Плагин выводит предупреждение с файлом и строкой такого стора, если импорт ведёт к `createDomain()` в файле проекта или домен приходит параметром с типом `Domain`. Предупреждения нет, если домен взят из `node_modules`, если его вернула функция или у параметра нет типа.
+
+Включите опцию, если домены импортируются из других файлов, приходят параметрами или из функций. Тогда вызовом домена может считаться и `something.createStore()` из другой библиотеки. Если это не подходит, вызывайте `createStore(0, { domain: app })` с `createStore` из effector.
+
+## `forceScope`
+
+Без `<Provider>` или `EffectorScopePlugin` хук `useUnit($user)` читает глобальное значение и ничего не сообщает. На сервере это не то значение, которое получено для запроса. С этой опцией хук бросает ошибку: scope не найден. Тест, который рендерит компонент без scope, тоже упадёт.
+
+| Библиотека                 | Хуки                                                                   |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `effector-react`           | `useUnit`, `useStore`, `useEvent`, `useList`, `useGate`, `useStoreMap` |
+| `effector-solid`           | `useUnit`, `useGate`, `useStoreMap`                                    |
+| `effector-vue/composition` | `useUnit`, `useStore`, `useVModel`, `useGate`, `useStoreMap`           |
+
+- Для Vue нужен `effector-vue` 23.3 или новее. В старых версиях `useUnit` не замечает опцию, а `useVModel` ломается.
+- Вызов со своими настройками не меняется. `useUnit($user, { forceScope: false })` отключает проверку в одном месте.
+- Импортируйте хуки прямо из библиотеки. Хук, который реэкспортирует файл проекта, не меняется. Автоимпорты работают только с [модулем для Nuxt](../frameworks/nuxt.md).
+- Хуки внутри библиотек из `node_modules` не меняются, пока эту папку закрывает `exclude`.

@@ -15,11 +15,14 @@ type Titles = Record<
   | 'guide'
   | 'reference'
   | 'frameworks'
-  | 'rr',
+  | 'reactRouter',
   string
 >
 
-function createSidebar(prefix: string, t: Titles): DefaultTheme.SidebarItem[] {
+function createSidebar(
+  prefix: string,
+  titles: Titles,
+): DefaultTheme.SidebarItem[] {
   const guide = (text: string, name: string) => ({
     text,
     link: `${prefix}/guide/${name}`,
@@ -31,21 +34,21 @@ function createSidebar(prefix: string, t: Titles): DefaultTheme.SidebarItem[] {
 
   return [
     {
-      text: t.guide,
+      text: titles.guide,
       items: [
-        guide(t.start, 'getting-started'),
-        guide(t.sids, 'sids'),
-        guide(t.ssr, 'ssr'),
-        guide(t.factories, 'factories'),
-        guide(t.hmr, 'hot-updates'),
-        guide(t.migration, 'migration'),
+        guide(titles.start, 'getting-started'),
+        guide(titles.sids, 'sids'),
+        guide(titles.ssr, 'ssr'),
+        guide(titles.factories, 'factories'),
+        guide(titles.hmr, 'hot-updates'),
+        guide(titles.migration, 'migration'),
       ],
     },
     {
-      text: t.frameworks,
+      text: titles.frameworks,
       items: [
         framework('React', 'react'),
-        framework(t.rr, 'react-router'),
+        framework(titles.reactRouter, 'react-router'),
         framework('Vue', 'vue'),
         framework('Nuxt', 'nuxt'),
         framework('Solid', 'solid'),
@@ -56,13 +59,13 @@ function createSidebar(prefix: string, t: Titles): DefaultTheme.SidebarItem[] {
       ],
     },
     {
-      text: t.reference,
-      items: [guide(t.options, 'options'), guide(t.limits, 'limits')],
+      text: titles.reference,
+      items: [guide(titles.options, 'options'), guide(titles.limits, 'limits')],
     },
   ]
 }
 
-const en: Titles = {
+const englishTitles: Titles = {
   guide: 'Guide',
   start: 'Getting started',
   sids: 'What a sid is',
@@ -71,13 +74,13 @@ const en: Titles = {
   hmr: 'Hot updates',
   migration: 'Moving from Babel or SWC',
   frameworks: 'Frameworks',
-  rr: 'React Router, TanStack Start',
+  reactRouter: 'React Router, TanStack Start',
   reference: 'Reference',
   options: 'Options',
   limits: 'Limits',
 }
 
-const ru: Titles = {
+const russianTitles: Titles = {
   guide: 'Руководство',
   start: 'Быстрый старт',
   sids: 'Что такое sid',
@@ -86,7 +89,7 @@ const ru: Titles = {
   hmr: 'Горячие обновления',
   migration: 'Переход с Babel или SWC',
   frameworks: 'Фреймворки',
-  rr: 'React Router, TanStack Start',
+  reactRouter: 'React Router, TanStack Start',
   reference: 'Справочник',
   options: 'Опции',
   limits: 'Ограничения',
@@ -118,10 +121,13 @@ export default defineConfig({
       .replace(/^ru\//, '')
       .replace(/(^|\/)index\.md$/, '$1')
       .replace(/\.md$/, '')
-    const isRu = pageData.relativePath.startsWith('ru/')
+    const isRussian = pageData.relativePath.startsWith('ru/')
 
     return [
-      ['link', { rel: 'canonical', href: SITE + (isRu ? 'ru/' : '') + path }],
+      [
+        'link',
+        { rel: 'canonical', href: SITE + (isRussian ? 'ru/' : '') + path },
+      ],
       ['link', { rel: 'alternate', hreflang: 'en', href: SITE + path }],
       ['link', { rel: 'alternate', hreflang: 'ru', href: `${SITE}ru/${path}` }],
       ['link', { rel: 'alternate', hreflang: 'x-default', href: SITE + path }],
@@ -135,10 +141,10 @@ export default defineConfig({
       lang: 'en',
       themeConfig: {
         nav: [
-          { text: en.guide, link: '/guide/getting-started' },
-          { text: en.options, link: '/guide/options' },
+          { text: englishTitles.guide, link: '/guide/getting-started' },
+          { text: englishTitles.options, link: '/guide/options' },
         ],
-        sidebar: createSidebar('', en),
+        sidebar: createSidebar('', englishTitles),
         editLink: editLink('Edit this page on GitHub'),
       },
     },
@@ -149,10 +155,10 @@ export default defineConfig({
         'Плагин для Vite 8, который добавляет sid юнитам effector без Babel. React, Vue, Solid, Svelte, Astro, Vike и Nuxt.',
       themeConfig: {
         nav: [
-          { text: ru.guide, link: '/ru/guide/getting-started' },
-          { text: ru.options, link: '/ru/guide/options' },
+          { text: russianTitles.guide, link: '/ru/guide/getting-started' },
+          { text: russianTitles.options, link: '/ru/guide/options' },
         ],
-        sidebar: createSidebar('/ru', ru),
+        sidebar: createSidebar('/ru', russianTitles),
         editLink: editLink('Изменить страницу на GitHub'),
         outline: { label: 'На этой странице' },
         docFooter: { prev: 'Назад', next: 'Дальше' },

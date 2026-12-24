@@ -1,4 +1,10 @@
+---
+description: 'effector в островах Astro: страница заполняет сторы на сервере, и у её островов в браузере один скоуп.'
+---
+
 # Astro
+
+Страница Astro заполняет сторы на сервере, а острова показывают их в браузере. Плагин добавляет sid, по которым остров находит значения. Нужны ещё две вещи: файл, который создаёт скоуп, и проп со значениями. Плагин работает с Astro 7: в Astro 6 стоит Vite 7.
 
 ```ts
 // astro.config.mjs
@@ -13,6 +19,19 @@ export default defineConfig({
 ```
 
 Страница вычисляет значения и передаёт их каждому острову через проп. У всех островов страницы общий скоуп. `Date`, `Map` и `Set` в пропах Astro сериализует сам.
+
+Страница и остров берут юниты из одной модели:
+
+```ts
+// src/model.ts
+import { createEvent, createStore } from 'effector'
+
+export const pageOpened = createEvent()
+export const increment = createEvent()
+export const $count = createStore(0)
+
+$count.on(pageOpened, () => 5).on(increment, count => count + 1)
+```
 
 ```ts
 // src/scope.ts
@@ -43,12 +62,12 @@ export function getScope(values: Values): Scope {
 ```astro
 ---
 // src/pages/index.astro
-import {allSettled, fork, serialize} from 'effector'
+import { allSettled, fork, serialize } from 'effector'
 import Counter from '../islands/Counter.tsx'
-import {pageOpened} from '../model'
+import { pageOpened } from '../model'
 
 const scope = fork()
-await allSettled(pageOpened, {scope})
+await allSettled(pageOpened, { scope })
 const values = serialize(scope)
 ---
 
@@ -58,12 +77,12 @@ const values = serialize(scope)
 ```tsx
 // src/islands/Counter.tsx
 import { Provider, useUnit } from 'effector-react'
-import { $count, inc } from '../model'
+import { $count, increment } from '../model'
 import { getScope, type Values } from '../scope'
 
 function Content() {
-  const [count, onInc] = useUnit([$count, inc])
-  return <button onClick={() => onInc()}>{count}</button>
+  const [count, onIncrement] = useUnit([$count, increment])
+  return <button onClick={() => onIncrement()}>{count}</button>
 }
 
 export default function Counter({ values }: { values: Values }) {
@@ -77,15 +96,15 @@ export default function Counter({ values }: { values: Values }) {
 
 ## Острова на других фреймворках
 
-- **Vue:** передайте скоуп в хуки, `useUnit($count, {scope: getScope(props.values)})`. Нужен `effector-vue` 23.3 или новее: прошлые версии эту опцию пропускают.
+- **Vue:** передайте скоуп в хуки, `useUnit($count, { scope: getScope(props.values) })`. Нужен `effector-vue` 23.3 или новее: в старых версиях `useUnit` не замечает опцию, а `useVModel` падает с ошибкой.
 - **Svelte:** возьмите `src/lib/scope.ts` со страницы про [Svelte](./svelte.md) и вызовите `provideScope` в острове:
 
   ```svelte
   <script lang="ts">
-    import {provideScope} from '../lib/scope'
-    import {getScope, type Values} from '../scope'
+    import { provideScope } from '../lib/scope'
+    import { getScope, type Values } from '../scope'
 
-    let {values}: {values: Values} = $props()
+    let { values }: { values: Values } = $props()
     // svelte-ignore state_referenced_locally
     provideScope(getScope(values))
   </script>
@@ -93,4 +112,8 @@ export default function Counter({ values }: { values: Values }) {
 
 ## Что учесть
 
-Юниты между строками `---` создаются заново на каждый запрос. Импортируйте их из файла `.ts`.
+- Юниты между строками `---` создаются заново при каждом рендере страницы. Импортируйте их из файла `.ts`.
+- Остров Vue или Svelte с `transition:persist` после перехода через `<ClientRouter />` остаётся со скоупом прошлой страницы.
+- Если стор изменился до того, как появился остров с `client:visible`, React и Vue сообщают в консоли о расхождении. Значение на экране верное.
+
+Какие сторы нельзя отправлять: [Что уходит в браузер](../guide/ssr.md#что-уходит-в-браузер).

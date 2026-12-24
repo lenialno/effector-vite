@@ -1,4 +1,10 @@
+---
+description: 'effector in islands of Astro: a page fills stores on the server, and its islands share one scope in the browser.'
+---
+
 # Astro
+
+A page of Astro fills stores on the server, and islands show them in the browser. The plugin adds sids, by which an island finds the values. Two more things are needed: a file that makes the scope, and a prop with the values. The plugin works with Astro 7: Astro 6 has Vite 7.
 
 ```ts
 // astro.config.mjs
@@ -12,7 +18,20 @@ export default defineConfig({
 })
 ```
 
-A page computes the values and gives them to every island as a prop. All islands of a page share a scope. Astro serializes `Date`, `Map` and `Set` in props by itself.
+The page computes the values and gives them to every island as a prop. All islands of a page share a scope. Astro serializes `Date`, `Map` and `Set` in props by itself.
+
+The page and the island take units from one model:
+
+```ts
+// src/model.ts
+import { createEvent, createStore } from 'effector'
+
+export const pageOpened = createEvent()
+export const increment = createEvent()
+export const $count = createStore(0)
+
+$count.on(pageOpened, () => 5).on(increment, count => count + 1)
+```
 
 ```ts
 // src/scope.ts
@@ -43,12 +62,12 @@ export function getScope(values: Values): Scope {
 ```astro
 ---
 // src/pages/index.astro
-import {allSettled, fork, serialize} from 'effector'
+import { allSettled, fork, serialize } from 'effector'
 import Counter from '../islands/Counter.tsx'
-import {pageOpened} from '../model'
+import { pageOpened } from '../model'
 
 const scope = fork()
-await allSettled(pageOpened, {scope})
+await allSettled(pageOpened, { scope })
 const values = serialize(scope)
 ---
 
@@ -58,12 +77,12 @@ const values = serialize(scope)
 ```tsx
 // src/islands/Counter.tsx
 import { Provider, useUnit } from 'effector-react'
-import { $count, inc } from '../model'
+import { $count, increment } from '../model'
 import { getScope, type Values } from '../scope'
 
 function Content() {
-  const [count, onInc] = useUnit([$count, inc])
-  return <button onClick={() => onInc()}>{count}</button>
+  const [count, onIncrement] = useUnit([$count, increment])
+  return <button onClick={() => onIncrement()}>{count}</button>
 }
 
 export default function Counter({ values }: { values: Values }) {
@@ -77,15 +96,15 @@ export default function Counter({ values }: { values: Values }) {
 
 ## Islands of other frameworks
 
-- **Vue:** pass the scope to hooks, `useUnit($count, {scope: getScope(props.values)})`. It needs `effector-vue` 23.3 or newer: older versions ignore the option.
+- **Vue:** pass the scope to hooks, `useUnit($count, { scope: getScope(props.values) })`. It needs `effector-vue` 23.3 or newer: in older versions `useUnit` ignores the option, and `useVModel` throws an error.
 - **Svelte:** take `src/lib/scope.ts` from the page about [Svelte](./svelte.md) and call `provideScope` in the island:
 
   ```svelte
   <script lang="ts">
-    import {provideScope} from '../lib/scope'
-    import {getScope, type Values} from '../scope'
+    import { provideScope } from '../lib/scope'
+    import { getScope, type Values } from '../scope'
 
-    let {values}: {values: Values} = $props()
+    let { values }: { values: Values } = $props()
     // svelte-ignore state_referenced_locally
     provideScope(getScope(values))
   </script>
@@ -93,4 +112,8 @@ export default function Counter({ values }: { values: Values }) {
 
 ## Keep in mind
 
-Units between the `---` lines are created again for every request. Import them from a `.ts` file.
+- Units between the `---` lines are created again every time the page is rendered. Import them from a `.ts` file.
+- An island of Vue or Svelte with `transition:persist` keeps the scope of the previous page after a move with `<ClientRouter />`.
+- If a store changes before an island with `client:visible` appears, React and Vue report a mismatch in the console. The value on the screen is right.
+
+Which stores must not be sent: [What goes to the browser](../guide/ssr.md#what-goes-to-the-browser).

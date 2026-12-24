@@ -1,6 +1,12 @@
+---
+description: 'Модуль для Nuxt создаёт скоуп effector на каждый запрос и переносит его значения в браузер. Установка, загрузка данных, автоимпорты и опции.'
+---
+
 # Nuxt
 
-Модуль добавляет sid, создаёт скоуп на каждый запрос, передаёт его компонентам и кладёт значения в payload. Нужны Nuxt 4.5 и `effector-vue` 23.2 или новее.
+Сторы, которые заполнил сервер, сохраняют значения в браузере, а вам остаётся загрузить данные. Остальное делает модуль: добавляет sid, создаёт скоуп на каждый запрос, передаёт его компонентам и кладёт значения в payload.
+
+Нужны Nuxt 4.5 и `effector-vue` 23.2 или новее.
 
 ## Установка
 
@@ -32,48 +38,84 @@ export default defineNuxtConfig({
 
 ## Загрузка данных на сервере
 
-В `$effectorScope` лежит скоуп запроса. В браузере он один на весь визит.
+В `$effectorScope` лежит скоуп запроса. В браузере он один на весь визит. При `ssr: false` модуль не создаёт скоуп. Чтобы он появился, задайте `effector: { scope: true }`.
 
 ```ts
 // app/model.ts
 type User = { name: string }
 
-export const loadUserFx = createEffect(() => $fetch<User>('/api/user'))
+export const loadUserFx = createEffect((id: string) =>
+  $fetch<User>(`/api/users/${id}`),
+)
 
-export const pageOpened = createEvent()
+export const pageOpened = createEvent<string>()
 
-export const $user = createStore<User | null>(null)
+export const $users = createStore<Record<string, User>>({})
 
-$user.on(loadUserFx.doneData, (_, user) => user)
+$users.on(loadUserFx.done, (users, { params: id, result }) => ({
+  ...users,
+  [id]: result,
+}))
 
 sample({ clock: pageOpened, target: loadUserFx })
 ```
 
 ```vue
-<!-- app/pages/index.vue -->
+<!-- app/pages/user/[id].vue -->
 <script setup lang="ts">
-import { $user, pageOpened } from '~/model'
+import { $users, pageOpened } from '~/model'
 
 const { $effectorScope: scope } = useNuxtApp()
-await callOnce(() => allSettled(pageOpened, { scope }))
-const user = useUnit($user)
+const id = String(useRoute().params.id)
+const load = () => allSettled(pageOpened, { scope, params: id })
+
+await callOnce(`user-${id}`, load, { mode: 'navigation' })
+const users = useUnit($users)
 </script>
 
 <template>
-  <h1>{{ user?.name }}</h1>
+  <h1>{{ users[id]?.name }}</h1>
 </template>
 ```
 
-`useUnit` берёт скоуп сам. Страница из `routeRules` с `prerender`, `swr` или `isr` тоже передаёт свои значения: и при первой загрузке, и при переходе.
+`useUnit` берёт скоуп сам.
+
+`mode: 'navigation'` загружает данные при каждом открытии страницы. Если изменился только query, `/user/1?tab=2`, страница заново не открывается. Без этого режима `callOnce` загрузит каждого пользователя только один раз.
+
+Стор хранит пользователей по id. После быстрых нажатий ответы могут прийти в любом порядке, и страница всё равно покажет своего пользователя. Id нужен и в ключе: без него до Nuxt 4.7 вторая страница ждёт запрос первой и не отправляет свой.
+
+### Пререндеренные страницы
+
+Страница из `routeRules` с `prerender`, `swr` или `isr` тоже передаёт свои значения: и при первой загрузке, и при переходе. Но при переходе `callOnce` обратится к API ещё раз. Чтобы не повторять запрос, замените `callOnce` на `useAsyncData` с id в ключе:
+
+```ts
+await useAsyncData(`user-${id}`, async () => {
+  await load()
+  return true
+})
+```
+
+### Стор со значением по умолчанию
+
+На странице с `prerender`, `swr` или `isr` стор, которому сервер оставил значение по умолчанию, не отправляется, и после перехода в нём остаётся значение прошлой страницы. `$users` хранит значения по id, поэтому чужой пользователь на странице не появится. Любой другой стор, который заполняет страница, задайте до запроса, и его значение отправится всегда:
+
+```ts
+const load = async () => {
+  await allSettled($discount, { scope, params: 0 })
+  await allSettled(pageOpened, { scope, params: id })
+}
+```
+
+После быстрых нажатий опоздавший ответ другой страницы может изменить такой стор. Если это не подходит, тоже храните его значения по id.
 
 ## Автоимпорты
 
-Эти функции не нужно импортировать:
+Эти функции не нужно импортировать в `app`:
 
 - из `effector`: `createStore`, `createEvent`, `createEffect`, `sample`, `combine`, `attach`, `restore`, `merge`, `split`, `createApi`, `allSettled`, `scopeBind`
 - из `effector-vue/composition`: `useUnit`, `useStoreMap`, `useVModel`, `useGate`, `createGate`
 
-В папке `shared` TypeScript их не видит. Импортируйте их там из `effector`.
+В `shared` и `server` импортируйте их. Без импорта TypeScript их там не видит, а на сервере их может не оказаться. В `server` функция `createEvent` без импорта берётся из h3.
 
 ## Опции
 
@@ -90,6 +132,6 @@ export default defineNuxtConfig({
 Здесь работают [опции плагина](../guide/options.md), кроме `autoImports`. В Nuxt это `true` или `false`:
 
 - `autoImports: false` выключает автоимпорты.
-- `scope: false` нужен проекту, который создаёт скоупы сам.
+- `scope: false` нужен проекту, который создаёт скоупы сам. По умолчанию значение берётся из опции `ssr`.
 
 Какие значения отправляются и в каком виде: [Что уходит в браузер](../guide/ssr.md#что-уходит-в-браузер).

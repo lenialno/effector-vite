@@ -12,23 +12,29 @@
 
 [Documentation](https://lenialno.github.io/effector-vite/) | [Документация на русском](https://lenialno.github.io/effector-vite/ru/)
 
-A Vite 8 plugin that adds [sids](https://lenialno.github.io/effector-vite/guide/sids) and names to [effector](https://effector.dev) units. Server rendering with effector needs them: `serialize(scope)` and `fork({values})` find a store by its sid.
+A Vite 8 plugin that adds [sids](https://lenialno.github.io/effector-vite/guide/sids) and names to [effector](https://effector.dev) units, without Babel or SWC.
+
+Server rendering with effector needs sids. The server writes values of stores by their sids, and the browser finds the stores by the same sids. A store without a sid loses its value on the way. effector does not make sids itself, so the plugin adds them to the code while Vite builds the project:
 
 ```diff
- import {createEvent, createStore} from 'effector'
+ import { createEvent, createStore } from 'effector'
 
--export const inc = createEvent()
+-export const increment = createEvent()
 -export const $count = createStore(0)
-+export const inc = createEvent({name: "inc", sid: "RtMewk8x"})
-+export const $count = createStore(0, {name: "$count", sid: "Yiiho7fo"})
++export const increment = createEvent({ name: "increment", sid: "SiK7Z1vH" })
++export const $count = createStore(0, { name: "$count", sid: "Yiiho7fo" })
 
- $count.on(inc, x => x + 1)
+ $count.on(increment, count => count + 1)
 ```
 
-- **Nothing else to install.** The parser of Rolldown, which Vite 8 already has, reads the code. No Babel, no SWC, no dependencies.
-- **Stable sids.** Separate builds of the server and the client get the same ones.
-- **A scope for every request** in Vike and Nuxt, with its values sent to the browser.
-- **Hot updates without duplicates.** Subscriptions of the previous version of a module are removed.
+What the project gets:
+
+- **The same sids in separate builds** of the server and the client.
+- **A scope for every request** in Vike and Nuxt, with its values sent to the browser. In other frameworks the application does it, and the documentation has the code.
+- **Hot updates without duplicates.** In dev the plugin removes subscriptions of the previous version of a module. [Some cases](https://lenialno.github.io/effector-vite/guide/hot-updates#cases-to-handle-yourself) are left to you.
+- **No new dependencies.** The parser of Rolldown, which Vite 8 already has, reads the code.
+
+An application without a server can use it too: for names of units in logs and devtools, and for hot updates.
 
 ## Install
 
@@ -44,7 +50,7 @@ pnpm add -D @lenialno/effector-vite
 yarn add -D @lenialno/effector-vite
 ```
 
-It needs Vite 8, effector 23.4 or newer, and Node 20.19 or 22.12 and newer. With Vike the package goes to `dependencies`, without `-D`.
+It needs Vite 8, or Rolldown 1 for a library, effector 23.4 or newer, and Node 20.19 or 22.12 and newer. With Vike the package goes to `dependencies`, without `-D`.
 
 ```ts
 // vite.config.ts
@@ -57,7 +63,7 @@ export default defineConfig({
 })
 ```
 
-Do you have `effector/babel-plugin` or `@effector/swc-plugin`? Remove it, see [Moving from Babel or SWC](https://lenialno.github.io/effector-vite/guide/migration).
+If the project has `effector/babel-plugin` or `@effector/swc-plugin`, remove it: two transforms give a unit two sids. The steps are in [Moving from Babel or SWC](https://lenialno.github.io/effector-vite/guide/migration).
 
 ## Frameworks
 
@@ -72,17 +78,17 @@ Do you have `effector/babel-plugin` or `@effector/swc-plugin`? Remove it, see [M
 | [SolidStart 2](https://lenialno.github.io/effector-vite/frameworks/solid)          | `[effector(), solidStart(), nitro()]`            |
 | [Svelte 5](https://lenialno.github.io/effector-vite/frameworks/svelte)             | `[effector(), svelte()]`                         |
 | [SvelteKit](https://lenialno.github.io/effector-vite/frameworks/svelte)            | `[effector(), sveltekit()]`                      |
-| [Astro](https://lenialno.github.io/effector-vite/frameworks/astro)                 | `vite: {plugins: [effector()]}`                  |
+| [Astro](https://lenialno.github.io/effector-vite/frameworks/astro)                 | `vite: { plugins: [effector()] }`                |
 | [Vike](https://lenialno.github.io/effector-vite/frameworks/vike)                   | `[effector(), vike(), react()]` and an extension |
 | [Rolldown, tsdown](https://lenialno.github.io/effector-vite/frameworks/rolldown)   | `@lenialno/effector-vite/rolldown`               |
 
 ## Documentation
 
-- [Getting started](https://lenialno.github.io/effector-vite/guide/getting-started)
+- [Getting started](https://lenialno.github.io/effector-vite/guide/getting-started): install it and check that it works
 - [Server rendering](https://lenialno.github.io/effector-vite/guide/ssr): a scope for every request and its values in the browser
-- [Factories](https://lenialno.github.io/effector-vite/guide/factories): functions that create units
-- [Options](https://lenialno.github.io/effector-vite/guide/options)
-- [Limits](https://lenialno.github.io/effector-vite/guide/limits)
+- [Factories](https://lenialno.github.io/effector-vite/guide/factories): sids for functions that create units
+- [Options](https://lenialno.github.io/effector-vite/guide/options): what can be changed
+- [Limits](https://lenialno.github.io/effector-vite/guide/limits): what does not work or needs a setting
 
 ## Contributing
 

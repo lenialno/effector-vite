@@ -1,4 +1,12 @@
+---
+description: 'effector в loader React Router и TanStack Start: значения сторов с сервера и что происходит с ними при переходе.'
+---
+
 # React Router и TanStack Start
+
+Loader заполняет сторы на сервере, а компонент их показывает. Плагин добавляет sid, а хук `useScope` с этой страницы создаёт скоуп из значений loader.
+
+Добавьте `effector()` к своим плагинам, остальной конфиг не меняйте:
 
 ::: code-group
 
@@ -88,9 +96,9 @@ import { useScope } from '../scope'
 import type { Route } from './+types/home'
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const id = Number(new URL(request.url).searchParams.get('id'))
+  const id = new URL(request.url).searchParams.get('id')
   const scope = fork()
-  await allSettled(appStarted, { scope, params: { id } })
+  if (id) await allSettled(appStarted, { scope, params: { id: Number(id) } })
   return { values: serialize(scope) }
 }
 
@@ -119,13 +127,13 @@ import { Page } from '../Page'
 import { useScope } from '../scope'
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>) => ({
-    id: Number(search.id),
+  validateSearch: (search: Record<string, unknown>): { id?: number } => ({
+    id: Number(search.id) || undefined,
   }),
   loaderDeps: ({ search }) => ({ id: search.id }),
   loader: async ({ deps: { id } }) => {
     const scope = fork()
-    await allSettled(appStarted, { scope, params: { id } })
+    if (id) await allSettled(appStarted, { scope, params: { id } })
     return { values: serialize(scope) }
   },
   component: Home,
@@ -147,10 +155,10 @@ function Home() {
 import { createServerFn } from '@tanstack/react-start'
 
 const loadValues = createServerFn()
-  .validator((id: number) => id)
+  .validator((id?: number) => id)
   .handler(async ({ data: id }) => {
     const scope = fork()
-    await allSettled(appStarted, { scope, params: { id } })
+    if (id) await allSettled(appStarted, { scope, params: { id } })
     return serialize(scope)
   })
 
@@ -163,10 +171,24 @@ export const Route = createFileRoute('/')({
 ```
 
 ::: warning Юниты в файле маршрута
-TanStack Start выносит компонент маршрута в отдельный чанк, который загружается после loader. Стор, который нужен только компоненту, во время loader ещё не создан, и его значение теряется. Держите юниты в файле модели или отключите деление:
+TanStack Start выносит компонент маршрута в отдельный чанк, и loader его не ждёт. При первом посещении стор, который нужен только компоненту, ещё не создан, и его значение теряется. Юнит из файла маршрута, который использует компонент, может быть создан дважды, и его эффекты сработают два раза.
+
+Держите юниты в файле модели и импортируйте его и в файле маршрута, `import '../model'`. Или отключите деление:
 
 ```ts
 tanstackStart({ router: { codeSplittingOptions: { defaultBehavior: [] } } })
 ```
 
 :::
+
+## Стор со значением по умолчанию
+
+Loader не возвращает стор, который остался со значением по умолчанию, и страница сохраняет прежнее значение: старый элемент по адресу, где элемента нет, или старого пользователя после выхода из аккаунта. Передайте стор в `fork` внутри loader, и его значение будет отправлено всегда:
+
+```ts
+const scope = fork({ values: [[$item, null]] })
+```
+
+Что сделать при выходе, описано на странице [Серверный рендеринг](../guide/ssr.md#стор-со-значением-по-умолчанию). Если в TanStack Start вы сбрасываете сторы событием, сразу за ним вызовите `router.clearCache()`, а потом `await router.invalidate()`, где `router` получен из `useRouter()`. Нужны оба вызова: роутер хранит старые ответы loader, и они возвращают прошлого пользователя.
+
+Какие сторы нельзя отправлять: [Что уходит в браузер](../guide/ssr.md#что-уходит-в-браузер).

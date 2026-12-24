@@ -1,4 +1,10 @@
+---
+description: 'effector in Solid 1 and SolidStart on Vite 8: the config, server rendering, and what to do in a project with Solid 2.'
+---
+
 # Solid
+
+Add the plugin, and units of effector get sids and names. An application without a server needs nothing else. For server rendering the code is below, for your own server and for SolidStart.
 
 ::: code-group
 
@@ -52,12 +58,17 @@ bun add effector effector-solid solid-js@1
 :::
 
 ::: warning Solid 2
-effector-solid 0.23 does not build with Solid 2, and the Solid template of Vite now has it. In such a project install `solid-js@1` and `vite-plugin-solid`, remove `@solidjs/web` and `@solidjs/vite-plugin`, and set `"jsxImportSource": "solid-js"` in `tsconfig.app.json`.
+effector-solid 0.23 does not build with Solid 2, and the Solid template of Vite now has it. In such a project:
+
+1. Remove `@solidjs/web` and `@solidjs/vite-plugin`, and only then install `solid-js@1` and `vite-plugin-solid`.
+2. In `src/index.tsx` import `render` from `solid-js/web`.
+3. In `tsconfig.app.json` set `"jsxImportSource": "solid-js"`.
+
 :::
 
 ## Server rendering
 
-The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
+The server makes a scope, fills it and returns HTML with its values. The browser makes a scope from these values. The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
 
 ```tsx
 // src/entry-server.tsx
@@ -78,6 +89,22 @@ export async function render(id: number) {
   return { html, head: generateHydrationScript(), values: serialize(scope) }
 }
 ```
+
+`head` is the hydration script, hydration fails without it. In the code of your server take this block in place of the one from [Your own server](../guide/ssr.md#your-own-server):
+
+```ts
+const { html, head, values } = await render(id)
+const json = JSON.stringify(values).replace(/</g, '\\u003c')
+const page = template
+  .replace('</head>', () => `${head}</head>`)
+  .replace(
+    '<!--values-->',
+    () => `<script>window.__VALUES__ = ${json}</script>`,
+  )
+  .replace('<!--app-->', () => html)
+```
+
+Put `html` in last. A text from a user may contain `<!--values-->`: in another order the script gets there, and code of the user may run.
 
 ```tsx
 // src/entry-client.tsx
@@ -110,11 +137,11 @@ import { appStarted } from './model'
 export default createMiddleware({
   onRequest: async event => {
     const { pathname, searchParams } = new URL(event.request.url)
-    if (pathname.startsWith('/_') || pathname.includes('.')) return
+    if (pathname.startsWith('/_')) return
     const scope = fork()
     event.locals.scope = scope
-    const id = Number(searchParams.get('id'))
-    await allSettled(appStarted, { scope, params: { id } })
+    const id = searchParams.get('id')
+    if (id) await allSettled(appStarted, { scope, params: { id: Number(id) } })
   },
 })
 ```
@@ -133,7 +160,7 @@ export function getScope(): Scope {
 }
 ```
 
-The root of the router gives the scope to all pages:
+The root of the router gives the scope to all pages. Keep what your file already has, `<MetaProvider>` for example, inside `<Provider>`:
 
 ```tsx
 // src/app.tsx
@@ -157,7 +184,7 @@ export default function App() {
 }
 ```
 
-The script with the values goes after `{children}` and before `{scripts}`. Use `innerHTML`: Solid escapes text inside `<script>`.
+The script with the values goes after `{children}` and before `{scripts}`. Use `innerHTML`: in `<script>window.__VALUES__ = {json}</script>` Solid puts a comment before the value, and the script breaks. Solid does not escape text inside `<script>`, so keep the `replace`. Keep the tags that your file already has in `<head>`:
 
 ```tsx
 // src/entry-server.tsx
@@ -192,4 +219,8 @@ export default createHandler(() => (
 
 ## Keep in mind
 
-`<Gate />` of effector-solid 0.23 does not open inside of `<Provider>`. `useGate` works.
+- The middleware does not run on navigation in the browser, so the page gets no new data. Call the event of the model in the component of the page, inside `createEffect` that reads the parameters of the route. Without `createEffect` a change of the parameters sends no request.
+- Load data in the middleware. If a store changes later, in a resource inside `<Suspense>`, its value is not sent to the browser.
+- `<Gate />` of effector-solid 0.23 does not open inside of `<Provider>`. `useGate` works.
+
+Which stores must not be sent: [What goes to the browser](../guide/ssr.md#what-goes-to-the-browser).

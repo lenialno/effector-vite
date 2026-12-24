@@ -1,4 +1,10 @@
+---
+description: 'effector in a Vue application on Vite 8: the config, units in components, and server rendering with values of stores in the browser.'
+---
+
 # Vue
+
+Add the plugin, and units get sids and names, in `.ts` files and in `<script>` of components. An application without a server needs nothing else. For a Nuxt project take the [module](./nuxt.md) instead.
 
 ```ts
 // vite.config.ts
@@ -11,7 +17,7 @@ export default defineConfig({
 })
 ```
 
-Units work in `.ts` files and in `<script>` of components. Bindings are in `effector-vue`:
+Bindings are in `effector-vue`:
 
 ::: code-group
 
@@ -33,11 +39,9 @@ bun add effector effector-vue
 
 :::
 
-Is it a Nuxt project? Take the [module](./nuxt.md).
-
 ## Server rendering
 
-The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
+The server makes a scope, fills it and returns HTML with its values. The browser makes a scope from these values. The model and the way values get into HTML are in [Server rendering](../guide/ssr.md).
 
 ```ts
 // src/entry-server.ts
@@ -88,4 +92,4 @@ const item = useUnit($item)
 
 ## Keep in mind
 
-A subscription in a plain `<script>`, `$store.watch(...)` for example, doubles in dev after an edit of the component or of a model that it imports. Keep it in a `.ts` file.
+A subscription in `<script>` or `<script setup>`, `$store.watch(...)` for example, may run twice in dev after an edit of the component or of a model that it imports. In `<script setup>` it also stays after the component is gone, in production too. Keep it in a `.ts` file.
