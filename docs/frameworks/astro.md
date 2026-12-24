@@ -18,6 +18,28 @@ export default defineConfig({
 })
 ```
 
+The islands here are in React. They need its integration, effector and its bindings:
+
+::: code-group
+
+```bash [npm]
+npm install @astrojs/react react react-dom effector effector-react
+```
+
+```bash [pnpm]
+pnpm add @astrojs/react react react-dom effector effector-react
+```
+
+```bash [yarn]
+yarn add @astrojs/react react react-dom effector effector-react
+```
+
+```bash [bun]
+bun add @astrojs/react react react-dom effector effector-react
+```
+
+:::
+
 The page computes the values and gives them to every island as a prop. All islands of a page share a scope. Astro serializes `Date`, `Map` and `Set` in props by itself.
 
 The page and the island take units from one model:

@@ -33,7 +33,9 @@ bun add -D @lenialno/effector-vite
 It needs Vite 8, effector 23.4 or newer, and Node 20.19 or 22.12 and newer. With Vike the package goes to `dependencies`, see [Vike](../frameworks/vike.md).
 
 ::: tip A new version does not install?
-pnpm 11 and Yarn 4.15 or newer skip versions that are less than a day old. Wait a day or ask for the exact version from npmjs.com: `pnpm add -D @lenialno/effector-vite@<version>`. In Yarn add `--no-time-gate` to the command. If pnpm has your own `minimumReleaseAge`, add this version to `minimumReleaseAgeExclude`.
+pnpm 11 and newer and Yarn 4.15 and newer skip versions that are less than a day old. Wait a day or ask for the exact version from npmjs.com: `pnpm add -D @lenialno/effector-vite@<version>`. In Yarn add `--no-time-gate` to the command. If pnpm has your own `minimumReleaseAge`, add this version to `minimumReleaseAgeExclude`.
+
+If pnpm has written the version to `pnpm-workspace.yaml`, commit this file too. Without it the install in CI fails until the version is a day old.
 :::
 
 ## Add it to the config

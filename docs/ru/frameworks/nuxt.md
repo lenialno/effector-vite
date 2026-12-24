@@ -78,6 +78,16 @@ const users = useUnit($users)
 </template>
 ```
 
+В новом проекте замените `<NuxtWelcome />` на `<NuxtPage />` в `app/app.vue` и добавьте API, к которому обращается пример:
+
+```ts
+// server/api/users/[id].ts
+export default defineEventHandler(event => {
+  const id = getRouterParam(event, 'id')
+  return { name: `User ${id}` }
+})
+```
+
 `useUnit` берёт скоуп сам.
 
 `mode: 'navigation'` загружает данные при каждом открытии страницы. Если изменился только query, `/user/1?tab=2`, страница заново не открывается. Без этого режима `callOnce` загрузит каждого пользователя только один раз.

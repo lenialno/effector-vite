@@ -31,6 +31,28 @@ export default defineConfig({
 
 :::
 
+Поставьте и сам effector:
+
+::: code-group
+
+```bash [npm]
+npm install effector
+```
+
+```bash [pnpm]
+pnpm add effector
+```
+
+```bash [yarn]
+yarn add effector
+```
+
+```bash [bun]
+bun add effector
+```
+
+:::
+
 ## Сторы в компонентах
 
 Этот файл передаёт скоуп компонентам, читает в нём сторы и вызывает события:

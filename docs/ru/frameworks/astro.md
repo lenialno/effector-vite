@@ -18,6 +18,28 @@ export default defineConfig({
 })
 ```
 
+Острова здесь на React. Для них нужны его интеграция, effector и привязки:
+
+::: code-group
+
+```bash [npm]
+npm install @astrojs/react react react-dom effector effector-react
+```
+
+```bash [pnpm]
+pnpm add @astrojs/react react react-dom effector effector-react
+```
+
+```bash [yarn]
+yarn add @astrojs/react react react-dom effector effector-react
+```
+
+```bash [bun]
+bun add @astrojs/react react react-dom effector effector-react
+```
+
+:::
+
 Страница вычисляет значения и передаёт их каждому острову через проп. У всех островов страницы общий скоуп. `Date`, `Map` и `Set` в пропах Astro сериализует сам.
 
 Страница и остров берут юниты из одной модели:
