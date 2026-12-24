@@ -31,6 +31,28 @@ export default defineConfig({
 
 :::
 
+Install effector too:
+
+::: code-group
+
+```bash [npm]
+npm install effector
+```
+
+```bash [pnpm]
+pnpm add effector
+```
+
+```bash [yarn]
+yarn add effector
+```
+
+```bash [bun]
+bun add effector
+```
+
+:::
+
 ## Stores in components
 
 This file gives a scope to components, reads stores and calls events in it:

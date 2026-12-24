@@ -219,7 +219,7 @@ export default createHandler(() => (
 
 ## Keep in mind
 
-- The middleware does not run on navigation in the browser, so the page gets no new data. Call the event of the model in the component of the page, inside `createEffect` that reads the parameters of the route. Without `createEffect` a change of the parameters sends no request.
+- The middleware does not run on navigation in the browser, so the page gets no new data. Call the event of the model in the component of the page, inside `createEffect` that reads the parameters of the route. Without `createEffect` a change of the parameters sends no request. On the first load it runs in the browser too and repeats the request of the server.
 - Load data in the middleware. If a store changes later, in a resource inside `<Suspense>`, its value is not sent to the browser.
 - `<Gate />` of effector-solid 0.23 does not open inside of `<Provider>`. `useGate` works.
 

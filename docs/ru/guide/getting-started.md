@@ -33,7 +33,9 @@ bun add -D @lenialno/effector-vite
 Нужны Vite 8, effector 23.4 или новее и Node 20.19 либо 22.12 и новее. С Vike пакет ставится в `dependencies`, подробнее на странице [Vike](../frameworks/vike.md).
 
 ::: tip Новая версия не ставится?
-pnpm 11 и Yarn 4.15 и новее пропускают версии младше суток. Подождите день или укажите точную версию с npmjs.com: `pnpm add -D @lenialno/effector-vite@<version>`. В Yarn добавьте к команде `--no-time-gate`. Если в pnpm задан свой `minimumReleaseAge`, добавьте эту версию в `minimumReleaseAgeExclude`.
+pnpm 11 и новее и Yarn 4.15 и новее пропускают версии младше суток. Подождите день или укажите точную версию с npmjs.com: `pnpm add -D @lenialno/effector-vite@<version>`. В Yarn добавьте к команде `--no-time-gate`. Если в pnpm задан свой `minimumReleaseAge`, добавьте эту версию в `minimumReleaseAgeExclude`.
+
+Если pnpm записал версию в `pnpm-workspace.yaml`, закоммитьте и этот файл. Без него установка в CI падает, пока версии не исполнится день.
 :::
 
 ## Подключение
