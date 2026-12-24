@@ -1,1 +1,1 @@
-export {installScope as onCreateApp} from './installScope'
+export { installScope as onCreateApp } from './installScope'

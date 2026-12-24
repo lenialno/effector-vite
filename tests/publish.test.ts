@@ -1,6 +1,6 @@
-import {execFileSync} from 'node:child_process'
-import {resolve} from 'node:path'
-import {expect, test} from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { resolve } from 'node:path'
+import { expect, test } from 'vitest'
 
 /** the site in `docs` has its own `node_modules`, 28 MB of them */
 test('only the build goes to npm', () => {
@@ -14,7 +14,9 @@ test('only the build goes to npm', () => {
       shell: process.platform === 'win32',
     },
   )
-  const [{files}] = Object.values<{files: {path: string}[]}>(JSON.parse(output))
+  const [{ files }] = Object.values<{ files: { path: string }[] }>(
+    JSON.parse(output),
+  )
   const others = files
     .map(file => file.path)
     .filter(path => !/^dist\//.test(path))

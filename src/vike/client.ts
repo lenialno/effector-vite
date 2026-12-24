@@ -1,5 +1,5 @@
-import type {PageContext} from 'vike/types'
-import {notifyComponents} from './clientScope'
+import type { PageContext } from 'vike/types'
+import { notifyComponents } from './clientScope'
 import type {} from './types'
 
 /**

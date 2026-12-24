@@ -1,5 +1,5 @@
-import type {Scope} from 'effector'
-import type {ServerValues} from '../scope/values'
+import type { Scope } from 'effector'
+import type { ServerValues } from '../scope/values'
 
 declare global {
   namespace Vike {

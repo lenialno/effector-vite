@@ -1,5 +1,5 @@
-import {expect, test} from 'vitest'
-import {Project, run} from './run'
+import { expect, test } from 'vitest'
+import { Project, run } from './run'
 
 const files = {
   'counter.ts': `import {createEvent, createStore} from 'effector'
@@ -70,9 +70,9 @@ type Result = {
 }
 
 test('state of the server gets to the client by sids', async () => {
-  const project: Project = {files, options: {factories: ['./counter']}}
+  const project: Project = { files, options: { factories: ['./counter'] } }
 
-  const {html, values, hydrated, sids} = await run<Result>('ssr', project)
+  const { html, values, hydrated, sids } = await run<Result>('ssr', project)
 
   expect(html).toContain('<p>from server|user 7|7|5</p>')
   expect(hydrated).toEqual(['from server', 'user 7', 7, 5])

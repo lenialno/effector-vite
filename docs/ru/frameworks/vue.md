@@ -4,7 +4,7 @@
 // vite.config.ts
 import effector from '@lenialno/effector-vite'
 import vue from '@vitejs/plugin-vue'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), vue()],
@@ -41,32 +41,32 @@ bun add effector effector-vue
 
 ```ts
 // src/entry-server.ts
-import {allSettled, fork, serialize} from 'effector'
-import {EffectorScopePlugin} from 'effector-vue/composition'
-import {createSSRApp} from 'vue'
-import {renderToString} from 'vue/server-renderer'
+import { allSettled, fork, serialize } from 'effector'
+import { EffectorScopePlugin } from 'effector-vue/composition'
+import { createSSRApp } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import App from './App.vue'
-import {appStarted} from './model'
+import { appStarted } from './model'
 
 export async function render(id: number) {
   const scope = fork()
-  await allSettled(appStarted, {scope, params: {id}})
+  await allSettled(appStarted, { scope, params: { id } })
   const app = createSSRApp(App)
-  app.use(EffectorScopePlugin({scope}))
-  return {html: await renderToString(app), values: serialize(scope)}
+  app.use(EffectorScopePlugin({ scope }))
+  return { html: await renderToString(app), values: serialize(scope) }
 }
 ```
 
 ```ts
 // src/entry-client.ts
-import {fork} from 'effector'
-import {EffectorScopePlugin} from 'effector-vue/composition'
-import {createSSRApp} from 'vue'
+import { fork } from 'effector'
+import { EffectorScopePlugin } from 'effector-vue/composition'
+import { createSSRApp } from 'vue'
 import App from './App.vue'
 
-const scope = fork({values: window.__VALUES__})
+const scope = fork({ values: window.__VALUES__ })
 const app = createSSRApp(App)
-app.use(EffectorScopePlugin({scope}))
+app.use(EffectorScopePlugin({ scope }))
 app.mount('#app')
 ```
 
@@ -75,8 +75,8 @@ app.mount('#app')
 ```vue
 <!-- src/App.vue -->
 <script setup lang="ts">
-import {useUnit} from 'effector-vue/composition'
-import {$item} from './model'
+import { useUnit } from 'effector-vue/composition'
+import { $item } from './model'
 
 const item = useUnit($item)
 </script>

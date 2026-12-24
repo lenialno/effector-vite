@@ -1,9 +1,9 @@
-import {beforeAll, expect, test} from 'vitest'
-import {SourceMap} from 'module'
-import {transformSync} from '@babel/core'
+import { beforeAll, expect, test } from 'vitest'
+import { SourceMap } from 'module'
+import { transformSync } from '@babel/core'
 // @ts-expect-error it has no types
 import babelPlugin from 'effector/babel-plugin'
-import {TransformCase, Transformed, run} from './run'
+import { TransformCase, Transformed, run } from './run'
 
 const units = `import {createStore, createEvent, createEffect, createDomain, restore, combine, sample, forward, guard, attach, split, createApi, merge} from 'effector'
 import {createGate} from 'effector-vue/composition'
@@ -27,12 +27,12 @@ const gateWithName = createGate('gate')
 `
 
 const cases = {
-  units: {files: {'src/model.ts': units}},
+  units: { files: { 'src/model.ts': units } },
   options: {
     files: {
       'src/model.ts': `import {createStore} from 'effector'\n\nconst $a = createStore(0)`,
     },
-    options: {addNames: false, addLoc: true, debugSids: true},
+    options: { addNames: false, addLoc: true, debugSids: true },
   },
   imports: {
     files: {
@@ -68,7 +68,7 @@ const $a = app.createStore(0)
 const isOwn = app.hasOwnProperty('id')
 `,
     },
-    options: {transformLegacyDomainMethods: true},
+    options: { transformLegacyDomainMethods: true },
   },
   /** `createDomain` of another library */
   domainNamesake: {
@@ -135,7 +135,7 @@ const f = other()
         './src/lib/missing',
       ],
     },
-    alias: {'@': 'src'},
+    alias: { '@': 'src' },
   },
   asyncFactories: {
     files: {
@@ -176,8 +176,8 @@ c()
       'src/entities/counter.ts': '',
       'src/entities/other.ts': '',
     },
-    options: {factories: ['@entities/counter']},
-    alias: {'@entities': 'src/entities'},
+    options: { factories: ['@entities/counter'] },
+    alias: { '@entities': 'src/entities' },
   },
   /** the import is written as in `factories` and leads to another file */
   factoryNamesake: {
@@ -186,7 +186,7 @@ c()
       'src/pages/counter.ts': '',
       'counter.ts': '',
     },
-    options: {factories: ['./counter']},
+    options: { factories: ['./counter'] },
   },
   gluedFactory: {
     files: {
@@ -218,7 +218,7 @@ createStore(2)
     },
   },
   autoImportsOff: {
-    files: {'src/model.ts': 'const $a = createStore(0)'},
+    files: { 'src/model.ts': 'const $a = createStore(0)' },
   },
   autoImports: {
     files: {
@@ -228,21 +228,25 @@ const createEvent = () => {}
 const own = createEvent()
 `,
     },
-    options: {autoImports: true},
+    options: { autoImports: true },
   },
   autoImportsList: {
     files: {
       'src/a.ts': `const $a = createStore(0)\nconst all = merge([a, b])`,
     },
-    options: {autoImports: ['createStore']},
+    options: { autoImports: ['createStore'] },
   },
   include: {
-    files: {'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`},
-    options: {include: 'src/**'},
+    files: {
+      'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`,
+    },
+    options: { include: 'src/**' },
   },
   exclude: {
-    files: {'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`},
-    options: {exclude: ['src/**']},
+    files: {
+      'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`,
+    },
+    options: { exclude: ['src/**'] },
   },
   component: {
     files: {
@@ -278,7 +282,7 @@ const debounce = () => {}
       'src/model.ts': `@register export class Model {}\nconst a = createEvent()`,
     },
     /** nothing is imported, so the class is the first statement */
-    options: {autoImports: true},
+    options: { autoImports: true },
     hot: true,
   },
   templateEdit: {
@@ -566,11 +570,13 @@ export const Route = createFileRoute('/')({component: Framed})
     hot: true,
   },
   hotWithoutImport: {
-    files: {'src/model.ts': `import {event} from './event'\nevent.watch(log)`},
+    files: {
+      'src/model.ts': `import {event} from './event'\nevent.watch(log)`,
+    },
     hot: true,
   },
   hotWithoutUnits: {
-    files: {'src/model.ts': `// effector\nconst list = [1].map(x => x)`},
+    files: { 'src/model.ts': `// effector\nconst list = [1].map(x => x)` },
     hot: true,
   },
   hotComponent: {
@@ -598,7 +604,7 @@ export const Route = createFileRoute('/')({component: Framed})
     files: {
       'src/a.ts': `import {createStore} from 'effector'\nconst $a = createStore(0)`,
     },
-    options: {hmr: false},
+    options: { hmr: false },
     hot: true,
   },
 } satisfies Record<string, TransformCase>
@@ -623,7 +629,7 @@ const getSids = (name: keyof typeof cases) =>
   [...results[name].code.matchAll(/sid: "([^"]+)"/g)].map(match => match[1])
 
 const isUntouched = (name: keyof typeof cases) => {
-  const {files} = cases[name]
+  const { files } = cases[name]
   return results[name].code === Object.values(files)[0]
 }
 
@@ -892,7 +898,7 @@ test('a component imported as a string is not touched', async () => {
 })
 
 test('source map leads to the original place', async () => {
-  const {code, map} = results.offsets
+  const { code, map } = results.offsets
   const lines = code.split('\n')
   const source = Object.values(cases.offsets.files)[0].split('\n')
   for (const [line, word] of [

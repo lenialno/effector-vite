@@ -1,6 +1,6 @@
-import {createHash} from 'crypto'
-import {AstNode, ImportBinding, Scope, findBinding, walk} from './scope'
-import type {Insertion} from './insert'
+import { createHash } from 'crypto'
+import { AstNode, ImportBinding, Scope, findBinding, walk } from './scope'
+import type { Insertion } from './insert'
 
 /**
  * How a method takes its sid:
@@ -12,11 +12,11 @@ import type {Insertion} from './insert'
  *   result is a set of units
  */
 type Method =
-  | {form: 'config'; index: number; required: number}
-  | {form: 'wrap'; single?: boolean; empty?: boolean; unnamed?: boolean}
+  | { form: 'config'; index: number; required: number }
+  | { form: 'wrap'; single?: boolean; empty?: boolean; unnamed?: boolean }
 
-const store: Method = {form: 'config', index: 1, required: 1}
-const unit: Method = {form: 'config', index: 1, required: 0}
+const store: Method = { form: 'config', index: 1, required: 1 }
+const unit: Method = { form: 'config', index: 1, required: 0 }
 
 const effectorMethods: Record<string, Method> = {
   createStore: store,
@@ -24,19 +24,19 @@ const effectorMethods: Record<string, Method> = {
   createEvent: unit,
   createEffect: unit,
   createDomain: unit,
-  restore: {form: 'config', index: 2, required: 2},
-  combine: {form: 'wrap'},
-  sample: {form: 'wrap'},
-  guard: {form: 'wrap'},
-  split: {form: 'wrap', unnamed: true},
-  createApi: {form: 'wrap', unnamed: true},
-  attach: {form: 'wrap', single: true},
-  forward: {form: 'wrap', single: true},
-  perform: {form: 'wrap', single: true},
+  restore: { form: 'config', index: 2, required: 2 },
+  combine: { form: 'wrap' },
+  sample: { form: 'wrap' },
+  guard: { form: 'wrap' },
+  split: { form: 'wrap', unnamed: true },
+  createApi: { form: 'wrap', unnamed: true },
+  attach: { form: 'wrap', single: true },
+  forward: { form: 'wrap', single: true },
+  perform: { form: 'wrap', single: true },
 }
 
 const gateMethods: Record<string, Method> = {
-  createGate: {form: 'wrap', empty: true},
+  createGate: { form: 'wrap', empty: true },
 }
 
 const domainMethods: Record<string, Method> = {
@@ -83,7 +83,7 @@ export const methodNames = [
 export function findAutoImport(name: string): ImportBinding | undefined {
   for (const source of ['effector', 'effector-vue/composition']) {
     if (read(modules[source], name)) {
-      return {kind: 'import', source, imported: name}
+      return { kind: 'import', source, imported: name }
     }
   }
 }
@@ -150,7 +150,7 @@ function findChain(node: AstNode, parents: AstNode[]) {
       part.object ||
       (part.type === 'TSNonNullExpression' ? part.expression : undefined)
   }
-  return part && parents.findLast(({type}) => type === 'ChainExpression')
+  return part && parents.findLast(({ type }) => type === 'ChainExpression')
 }
 
 /** all calls, `new` and tagged templates, an outer one goes before inner ones */
@@ -169,7 +169,7 @@ export function collectCalls(ast: AstNode, scope: Scope) {
           name: findName(parents),
           suspends: false,
           topLevel: !parents.some(
-            ({type}) => FUNCTION.test(type) || type.startsWith('Class'),
+            ({ type }) => FUNCTION.test(type) || type.startsWith('Class'),
           ),
           end: (chain || node).end,
         }
@@ -202,8 +202,8 @@ export const unwrap = (node: AstNode): AstNode =>
     : node
 
 export type Callee =
-  | {from: 'module'; source: string; method: string}
-  | {from: 'object'; object: AstNode; method: string}
+  | { from: 'module'; source: string; method: string }
+  | { from: 'object'; object: AstNode; method: string }
 
 export type FindAutoImport = (name: string) => ImportBinding | undefined
 
@@ -212,7 +212,7 @@ export type FindAutoImport = (name: string) => ImportBinding | undefined
  * declared in the file gives undefined, and so do a global and `new`.
  */
 export function readCallee(
-  {node, scope}: Pick<Call, 'node' | 'scope'>,
+  { node, scope }: Pick<Call, 'node' | 'scope'>,
   findAutoImport: FindAutoImport,
 ): Callee | undefined {
   const find = (name: string) => {
@@ -227,7 +227,7 @@ export function readCallee(
   if (callee.type === 'Identifier') {
     const binding = find(callee.name)
     if (!binding || binding.kind === 'local') return
-    return {from: 'module', source: binding.source, method: binding.imported}
+    return { from: 'module', source: binding.source, method: binding.imported }
   }
   if (
     callee.type !== 'MemberExpression' ||
@@ -241,10 +241,10 @@ export function readCallee(
   if (object.type === 'Identifier') {
     const binding = find(object.name)
     if (binding && binding.kind === 'import' && binding.imported === '*') {
-      return {from: 'module', source: binding.source, method}
+      return { from: 'module', source: binding.source, method }
     }
   }
-  return {from: 'object', object, method}
+  return { from: 'object', object, method }
 }
 
 /** `createDomain()`, `domain.createDomain()` or a variable that holds it */
@@ -267,7 +267,7 @@ function isDomain(
     )
   }
   if (value.type !== 'CallExpression') return false
-  const callee = readCallee({node: value, scope}, findAutoImport)
+  const callee = readCallee({ node: value, scope }, findAutoImport)
   if (!callee || !/^(createD|d)omain$/.test(callee.method)) return false
   return callee.from === 'module'
     ? callee.method === 'createDomain' && isEffectorModule(callee.source)
@@ -287,7 +287,7 @@ export function createLocator(code: string) {
       if (starts[middle] <= offset) low = middle
       else high = middle
     }
-    return {line: low + 1, column: offset - starts[low]}
+    return { line: low + 1, column: offset - starts[low] }
   }
 }
 
@@ -302,23 +302,23 @@ export function createEditor(code: string) {
   const opening: Insertion[] = []
   const closing: Insertion[] = []
   function wrap(start: number, end: number, before: string, after: string) {
-    opening.push({at: start, text: before})
-    closing.push({at: end, text: after})
+    opening.push({ at: start, text: before })
+    closing.push({ at: end, text: after })
   }
   return {
     wrap,
     /** puts a call of `name` around the expression */
-    wrapCall({node: {start}, end}: Call, name: string, args: string) {
+    wrapCall({ node: { start }, end }: Call, name: string, args: string) {
       /** `return(debounce)(x)` must not become `return_withFactory(...)` */
       const gap = /[\w$]/.test(code.charAt(start - 1)) ? ' ' : ''
       wrap(start, end, `${gap}${name}(${args}`, ')')
     },
     after(at: number, text: string) {
-      closing.push({at, text})
+      closing.push({ at, text })
     },
     /** goes before everything else at this offset */
     before(at: number, text: string) {
-      opening.unshift({at, text})
+      opening.unshift({ at, text })
     },
     finish: () =>
       closing
@@ -335,7 +335,7 @@ export type TransformOptions = {
   transformLegacyDomainMethods: boolean
 }
 
-type Position = {line: number; column: number}
+type Position = { line: number; column: number }
 
 /**
  * Adds `sid` and `name` to units and wraps factories in `withFactory`. Puts
@@ -353,7 +353,7 @@ export function transformCalls({
   editor,
   findAutoImport,
   isFactory,
-  names: {withRegion, region},
+  names: { withRegion, region },
   createFactoryName,
 }: {
   calls: Call[]
@@ -378,7 +378,7 @@ export function transformCalls({
   findAutoImport: FindAutoImport
   isFactory: (source: string) => boolean
   /** local names of what the plugin adds to the file */
-  names: {withRegion: string; region: string}
+  names: { withRegion: string; region: string }
   /**
    * A new name for every call. React Router moves `clientLoader` to a file of
    * its own only if it shares no names with the component, and Svelte does not
@@ -388,7 +388,7 @@ export function transformCalls({
 }) {
   const factoryNames: string[] = []
   for (const call of calls) {
-    const {node} = call
+    const { node } = call
     const callee = readCallee(call, findAutoImport)
     if (call.region) {
       const flag = call.region === 'kept' ? ', true' : ''
@@ -401,7 +401,7 @@ export function transformCalls({
      * own scope are not hidden.
      */
     if (call.hook) {
-      const {start, end} = call.hook
+      const { start, end } = call.hook
       const hot = `${region}(import.meta.hot), () => hook(...args)`
       editor.wrap(
         start,
@@ -414,7 +414,7 @@ export function transformCalls({
 
     /** `sid: "..."` and an optional `loc: {...}, ` */
     const createMeta = (name: string) => {
-      const {line, column} = locateInScript(node.start)
+      const { line, column } = locateInScript(node.start)
       /**
        * 48 bits instead of 32 in effector/babel-plugin, whose hash gives one
        * sid for the same line of tabsCa/model.ts and tabsDB/model.ts
@@ -426,18 +426,18 @@ export function transformCalls({
       const sid = options.debugSids ? `${hash}:${path}:${name}` : hash
       let loc = ''
       if (options.addLoc) {
-        const {line, column} = locate(node.start)
+        const { line, column } = locate(node.start)
         loc =
           `loc: {file: ${JSON.stringify(file)}, ` +
           `line: ${line}, column: ${column}}, `
       }
-      return {sid: `sid: ${JSON.stringify(sid)}`, loc}
+      return { sid: `sid: ${JSON.stringify(sid)}`, loc }
     }
 
     if (callee.from === 'module' && isFactory(callee.source)) {
       const withFactory = createFactoryName()
       factoryNames.push(withFactory)
-      const {sid, loc} = createMeta(call.name)
+      const { sid, loc } = createMeta(call.name)
       const info =
         options.addNames || options.addLoc
           ? `${loc}name: ${JSON.stringify(call.name || 'none')}, ` +
@@ -475,7 +475,7 @@ export function transformCalls({
     }
 
     const name = method.form === 'wrap' && method.unnamed ? '' : call.name
-    const {sid, loc} = createMeta(name)
+    const { sid, loc } = createMeta(name)
     const config =
       loc +
       (name && options.addNames ? `name: ${JSON.stringify(name)}, ` : '') +

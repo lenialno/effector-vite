@@ -1,5 +1,5 @@
-import {defineConfig} from 'tsdown'
-import manifest from './package.json' with {type: 'json'}
+import { defineConfig } from 'tsdown'
+import manifest from './package.json' with { type: 'json' }
 
 const vikeExtensions = ['react', 'vue', 'solid']
 
@@ -24,7 +24,7 @@ export default defineConfig({
   platform: 'node',
   /** Vike knows an extension by the name of its file, `+config.js` */
   fixedExtension: false,
-  outputOptions: {sanitizeFileName: false},
+  outputOptions: { sanitizeFileName: false },
   dts: true,
   plugins: [
     {
@@ -32,7 +32,7 @@ export default defineConfig({
       name: 'old-typescript',
       renderChunk: {
         order: 'post',
-        handler(code, {fileName}) {
+        handler(code, { fileName }) {
           if (!fileName.endsWith('.d.ts')) return
           const result = code.replace(', effector as "module.exports"', '')
           if (result.includes('"module.exports"')) {

@@ -5,23 +5,23 @@
 ```ts [Solid]
 import effector from '@lenialno/effector-vite'
 import solid from 'vite-plugin-solid'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [effector(), solid({ssr: true})],
+  plugins: [effector(), solid({ ssr: true })],
 })
 ```
 
 ```ts [SolidStart]
 import effector from '@lenialno/effector-vite'
-import {solidStart} from '@solidjs/start/config'
-import {nitro} from 'nitro/vite'
-import {defineConfig} from 'vite'
+import { solidStart } from '@solidjs/start/config'
+import { nitro } from 'nitro/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [
     effector(),
-    solidStart({middleware: './src/middleware.ts'}),
+    solidStart({ middleware: './src/middleware.ts' }),
     nitro(),
   ],
 })
@@ -61,32 +61,32 @@ effector-solid 0.23 не собирается с Solid 2, а в шаблоне V
 
 ```tsx
 // src/entry-server.tsx
-import {allSettled, fork, serialize} from 'effector'
-import {Provider} from 'effector-solid'
-import {generateHydrationScript, renderToStringAsync} from 'solid-js/web'
-import {App} from './App'
-import {appStarted} from './model'
+import { allSettled, fork, serialize } from 'effector'
+import { Provider } from 'effector-solid'
+import { generateHydrationScript, renderToStringAsync } from 'solid-js/web'
+import { App } from './App'
+import { appStarted } from './model'
 
 export async function render(id: number) {
   const scope = fork()
-  await allSettled(appStarted, {scope, params: {id}})
+  await allSettled(appStarted, { scope, params: { id } })
   const html = await renderToStringAsync(() => (
     <Provider value={scope}>
       <App />
     </Provider>
   ))
-  return {html, head: generateHydrationScript(), values: serialize(scope)}
+  return { html, head: generateHydrationScript(), values: serialize(scope) }
 }
 ```
 
 ```tsx
 // src/entry-client.tsx
-import {fork} from 'effector'
-import {Provider} from 'effector-solid'
-import {hydrate} from 'solid-js/web'
-import {App} from './App'
+import { fork } from 'effector'
+import { Provider } from 'effector-solid'
+import { hydrate } from 'solid-js/web'
+import { App } from './App'
 
-const scope = fork({values: window.__VALUES__})
+const scope = fork({ values: window.__VALUES__ })
 hydrate(
   () => (
     <Provider value={scope}>
@@ -103,33 +103,33 @@ Middleware создаёт один скоуп на запрос, а `getScope` �
 
 ```ts
 // src/middleware.ts
-import {createMiddleware} from '@solidjs/start/middleware'
-import {allSettled, fork} from 'effector'
-import {appStarted} from './model'
+import { createMiddleware } from '@solidjs/start/middleware'
+import { allSettled, fork } from 'effector'
+import { appStarted } from './model'
 
 export default createMiddleware({
   onRequest: async event => {
-    const {pathname, searchParams} = new URL(event.request.url)
+    const { pathname, searchParams } = new URL(event.request.url)
     if (pathname.startsWith('/_') || pathname.includes('.')) return
     const scope = fork()
     event.locals.scope = scope
     const id = Number(searchParams.get('id'))
-    await allSettled(appStarted, {scope, params: {id}})
+    await allSettled(appStarted, { scope, params: { id } })
   },
 })
 ```
 
 ```ts
 // src/scope.ts
-import {fork} from 'effector'
-import type {Scope} from 'effector'
-import {getRequestEvent, isServer} from 'solid-js/web'
+import { fork } from 'effector'
+import type { Scope } from 'effector'
+import { getRequestEvent, isServer } from 'solid-js/web'
 
 let clientScope: Scope | undefined
 
 export function getScope(): Scope {
   if (isServer) return (getRequestEvent()!.locals.scope ??= fork())
-  return (clientScope ??= fork({values: window.__VALUES__}))
+  return (clientScope ??= fork({ values: window.__VALUES__ }))
 }
 ```
 
@@ -137,11 +137,11 @@ export function getScope(): Scope {
 
 ```tsx
 // src/app.tsx
-import {Router} from '@solidjs/router'
-import {FileRoutes} from '@solidjs/start/router'
-import {Provider} from 'effector-solid'
-import {Suspense} from 'solid-js'
-import {getScope} from './scope'
+import { Router } from '@solidjs/router'
+import { FileRoutes } from '@solidjs/start/router'
+import { Provider } from 'effector-solid'
+import { Suspense } from 'solid-js'
+import { getScope } from './scope'
 
 export default function App() {
   return (
@@ -162,9 +162,9 @@ export default function App() {
 ```tsx
 // src/entry-server.tsx
 // @refresh reload
-import {createHandler, StartServer} from '@solidjs/start/server'
-import {serialize} from 'effector'
-import {getScope} from './scope'
+import { createHandler, StartServer } from '@solidjs/start/server'
+import { serialize } from 'effector'
+import { getScope } from './scope'
 
 const Values = () => {
   const json = JSON.stringify(serialize(getScope())).replace(/</g, '\\u003c')
@@ -173,7 +173,7 @@ const Values = () => {
 
 export default createHandler(() => (
   <StartServer
-    document={({assets, children, scripts}) => (
+    document={({ assets, children, scripts }) => (
       <html lang="en">
         <head>
           <meta charset="utf-8" />

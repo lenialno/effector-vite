@@ -1,8 +1,8 @@
 import type {} from '../types'
-import {createElement, isValidElement} from 'react'
-import type {ComponentType, ReactNode} from 'react'
-import {Provider} from 'effector-react'
-import type {PageContext} from 'vike/types'
+import { createElement, isValidElement } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { Provider } from 'effector-react'
+import type { PageContext } from 'vike/types'
 
 type Head = ReactNode | ComponentType
 
@@ -13,7 +13,7 @@ type Head = ReactNode | ComponentType
  */
 export function onAfterRenderHtml(pageContext: PageContext) {
   const provide = (head: ReactNode) =>
-    createElement(Provider, {value: pageContext.effectorScope}, head)
+    createElement(Provider, { value: pageContext.effectorScope }, head)
   function wrap(head: Head) {
     /** vike-react skips them, a page turns the common head off with `null` */
     if (head === null || head === undefined) return head
@@ -23,14 +23,14 @@ export function onAfterRenderHtml(pageContext: PageContext) {
     return () => provide(createElement(head as ComponentType))
   }
   /** the second one is a private field of vike-react, for `<Head>` */
-  const {config, _configViaHook: added} = pageContext as unknown as {
-    config: {Head?: Head[]}
-    _configViaHook?: {Head?: Head[]}
+  const { config, _configViaHook: added } = pageContext as unknown as {
+    config: { Head?: Head[] }
+    _configViaHook?: { Head?: Head[] }
   }
   if (Array.isArray(config.Head)) {
     /** the original belongs to all requests */
     Object.assign(pageContext, {
-      config: {...config, Head: config.Head.map(wrap)},
+      config: { ...config, Head: config.Head.map(wrap) },
     })
   }
   if (Array.isArray(added?.Head)) added.Head = added.Head.map(wrap)

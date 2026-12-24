@@ -1,4 +1,4 @@
-export type Insertion = {at: number; text: string}
+export type Insertion = { at: number; text: string }
 
 const BASE64 =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -43,7 +43,7 @@ export function insertText(
 
   const flush = (end: number) => {
     for (; next < insertions.length && insertions[next].at <= end; next++) {
-      const {text} = insertions[next]
+      const { text } = insertions[next]
       result += text
       column += text.length
     }

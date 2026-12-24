@@ -1,4 +1,4 @@
-import type {Config} from 'vike/types'
+import type { Config } from 'vike/types'
 /** for the types of the settings of vike-react */
 import type {} from 'vike-react/config'
 import '../types'
@@ -6,7 +6,7 @@ import '../types'
 const config = {
   /** Vike wants it to be equal to the name in the nearest package.json */
   name: '@lenialno/effector-vite/vike/react',
-  require: {vike: '>=0.5.0', 'vike-react': '>=0.6.0'},
+  require: { vike: '>=0.5.0', 'vike-react': '>=0.6.0' },
   passToClient: ['_effectorValues'],
   /**
    * With `stream: true` Vike sends pageContext after the first part of HTML, and

@@ -1,5 +1,5 @@
-import {parse} from '@brillout/json-serializer/parse'
-import {stringify} from '@brillout/json-serializer/stringify'
+import { parse } from '@brillout/json-serializer/parse'
+import { stringify } from '@brillout/json-serializer/stringify'
 import {
   allSettled,
   combine,
@@ -11,28 +11,28 @@ import {
   sample,
   serialize,
 } from 'effector'
-import type {Store, StoreWritable} from 'effector'
-import {afterEach, beforeEach, expect, test, vi} from 'vitest'
+import type { Store, StoreWritable } from 'effector'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import manifest from '../package.json'
 import react from '../src/vike/react/+config'
 import solid from '../src/vike/solid/+config'
 import vue from '../src/vike/vue/+config'
-import {getScope} from '../src/vike'
-import {onCreatePageContext} from '../src/vike/onCreatePageContext'
-import {onAfterRenderHtml} from '../src/vike/react/onAfterRenderHtml'
-import {installScope} from '../src/vike/vue/installScope'
-import {fromServer, toClient} from '../src/scope/values'
+import { getScope } from '../src/vike'
+import { onCreatePageContext } from '../src/vike/onCreatePageContext'
+import { onAfterRenderHtml } from '../src/vike/react/onAfterRenderHtml'
+import { installScope } from '../src/vike/vue/installScope'
+import { fromServer, toClient } from '../src/scope/values'
 
 const set = createEvent<number>()
-const $a = createStore(0, {sid: 'a'}).on(set, (_, value) => value)
-const $b = createStore(0, {sid: 'b'}).on(set, (_, value) => value)
+const $a = createStore(0, { sid: 'a' }).on(set, (_, value) => value)
+const $b = createStore(0, { sid: 'b' }).on(set, (_, value) => value)
 const $sum = combine($a, $b, (a, b) => a + b)
 const $text = $sum.map(sum => `sum ${sum}`)
-const $changes = createStore(0, {sid: 'changes'})
-sample({clock: $a, source: $changes, fn: x => x + 1, target: $changes})
-const date = {write: (x: Date) => +x, read: (x: number) => new Date(x)}
-const $date = createStore(new Date(0), {sid: 'date', serialize: date})
-const $local = createStore('local', {sid: 'local', serialize: 'ignore'})
+const $changes = createStore(0, { sid: 'changes' })
+sample({ clock: $a, source: $changes, fn: x => x + 1, target: $changes })
+const date = { write: (x: Date) => +x, read: (x: number) => new Date(x) }
+const $date = createStore(new Date(0), { sid: 'date', serialize: date })
+const $local = createStore('local', { sid: 'local', serialize: 'ignore' })
 const setLocal = createEvent<string>()
 $local.on(setLocal, (_, value) => value)
 const fx = createEffect(() => 'real')
@@ -49,13 +49,13 @@ afterEach(() => {
 })
 
 test('the browser has one scope and takes new values into it', async () => {
-  const scope = client.getClientScope({values: {a: 1}})
+  const scope = client.getClientScope({ values: { a: 1 } })
   expect(scope.getState($text)).toBe('sum 1')
   expect(scope.getState($local)).toBe('local')
-  await allSettled(set, {scope, params: 5})
+  await allSettled(set, { scope, params: 5 })
 
   const next = client.getClientScope({
-    values: {a: 7, date: 1000, local: 'server', unknown: 1},
+    values: { a: 7, date: 1000, local: 'server', unknown: 1 },
   })
 
   expect(next).toBe(scope)
@@ -67,13 +67,13 @@ test('the browser has one scope and takes new values into it', async () => {
   expect(scope.getState($date)).toEqual(new Date(1000))
   /** `sample` reacts to changes of the user and not to a navigation */
   expect(scope.getState($changes)).toBe(1)
-  expect(serialize(scope)).toMatchObject({a: 7, b: 5})
+  expect(serialize(scope)).toMatchObject({ a: 7, b: 5 })
 })
 
 test('values of one answer are taken once', async () => {
-  const data = {values: {a: 1}}
+  const data = { values: { a: 1 } }
   const scope = client.getClientScope(data)
-  await allSettled(set, {scope, params: 5})
+  await allSettled(set, { scope, params: 5 })
 
   client.getClientScope(data)
   client.getClientScope()
@@ -83,36 +83,36 @@ test('values of one answer are taken once', async () => {
 
 /** the project replaces handlers in the browser, in tests for example */
 test('the first scope of the user is the scope of the tab', async () => {
-  const provided = fork({values: [[$b, 4]], handlers: [[fx, () => 'mock']]})
+  const provided = fork({ values: [[$b, 4]], handlers: [[fx, () => 'mock']] })
   provided.getState($a)
 
-  const scope = client.getClientScope({values: {a: 1, b: 2}}, provided)
-  client.getClientScope({values: {date: 1000}}, fork())
+  const scope = client.getClientScope({ values: { a: 1, b: 2 } }, provided)
+  client.getClientScope({ values: { date: 1000 } }, fork())
 
   expect(scope).toBe(provided)
   expect(scope.getState($text)).toBe('sum 3')
   expect(scope.getState($date)).toEqual(new Date(1000))
-  expect(await allSettled(fx, {scope})).toMatchObject({value: 'mock'})
+  expect(await allSettled(fx, { scope })).toMatchObject({ value: 'mock' })
 })
 
 test('a store that was read takes a value through serialize.read', () => {
   const scope = client.getClientScope()
   expect(scope.getState($date)).toEqual(new Date(0))
 
-  client.getClientScope({values: {date: 1000}})
+  client.getClientScope({ values: { date: 1000 } })
 
   expect(scope.getState($date)).toEqual(new Date(1000))
 })
 
 test('components are notified after the render', () => {
-  const scope = client.getClientScope({values: {a: 1}})
+  const scope = client.getClientScope({ values: { a: 1 } })
   const seen: unknown[] = []
   /** a component reads a store and then watches it */
   for (const unit of [$a, $b, $text] as Store<any>[]) {
     scope.getState(unit)
-    createWatch({unit, scope, fn: value => seen.push(value)})
+    createWatch({ unit, scope, fn: value => seen.push(value) })
   }
-  client.getClientScope({values: {a: 7}})
+  client.getClientScope({ values: { a: 7 } })
   expect(seen).toEqual([])
 
   client.notifyComponents()
@@ -125,9 +125,9 @@ test('components are notified after the render', () => {
 
 /** vike-solid keeps pageContext in a store, which wraps plain objects */
 test('Solid does not make a proxy of the scope', async () => {
-  const {createStore, unwrap} = await import('solid-js/store')
+  const { createStore, unwrap } = await import('solid-js/store')
   const scope = client.getClientScope()
-  const [pageContext] = createStore({scope})
+  const [pageContext] = createStore({ scope })
 
   expect(pageContext.scope).toBe(unwrap(pageContext).scope)
 })
@@ -144,9 +144,9 @@ test('errors stay errors', () => {
   const cause = new Error('password of the database')
   const values = send({
     error: new ApiError('not found'),
-    nested: {list: [1, {error: new TypeError('inner', {cause})}]},
-    outer: Object.assign(new Error('outer'), {inner: new Error('inner')}),
-    plain: {id: 1},
+    nested: { list: [1, { error: new TypeError('inner', { cause }) }] },
+    outer: Object.assign(new Error('outer'), { inner: new Error('inner') }),
+    plain: { id: 1 },
   }) as any
 
   expect(values.error).toBeInstanceOf(Error)
@@ -155,7 +155,7 @@ test('errors stay errors', () => {
   expect(String(values.nested.list[1].error)).toBe('TypeError: inner')
   expect(values.nested.list[1].error.cause).toBeUndefined()
   expect(values.outer.inner).toBeInstanceOf(Error)
-  expect(values.plain).toEqual({id: 1})
+  expect(values.plain).toEqual({ id: 1 })
 })
 
 /**
@@ -163,39 +163,44 @@ test('errors stay errors', () => {
  * fields of ofetch are getters of the class.
  */
 test('errors of HTTP clients keep the status and the answer', () => {
-  const headers = {authorization: 'token'}
+  const headers = { authorization: 'token' }
   class FetchError extends Error {
     get status() {
       return 404
     }
     get data() {
-      return {reason: 'gone'}
+      return { reason: 'gone' }
     }
     get statusText(): string {
       throw Error('no answer')
     }
   }
-  const response = {status: 404, data: {id: 1}, headers, json() {}}
+  const response = { status: 404, data: { id: 1 }, headers, json() {} }
   const values = send({
     axios: Object.assign(new Error('axios'), {
       code: 'ERR',
       isAxiosError: true,
-      config: {headers, adapter() {}},
-      request: {headers},
+      config: { headers, adapter() {} },
+      request: { headers },
       response,
       toJSON() {},
     }),
-    ky: Object.assign(new Error('ky'), {response, options: {headers}}),
+    ky: Object.assign(new Error('ky'), { response, options: { headers } }),
     ofetch: new FetchError('ofetch'),
   }) as any
 
-  expect({...values.axios}).toEqual({
+  expect({ ...values.axios }).toEqual({
     code: 'ERR',
     isAxiosError: true,
-    response: {status: 404, data: {id: 1}},
+    response: { status: 404, data: { id: 1 } },
   })
-  expect({...values.ky}).toEqual({response: {status: 404, data: {id: 1}}})
-  expect({...values.ofetch}).toEqual({status: 404, data: {reason: 'gone'}})
+  expect({ ...values.ky }).toEqual({
+    response: { status: 404, data: { id: 1 } },
+  })
+  expect({ ...values.ofetch }).toEqual({
+    status: 404,
+    data: { reason: 'gone' },
+  })
 })
 
 test('values that the serializer of Vike knows', () => {
@@ -208,7 +213,9 @@ test('values that the serializer of Vike knows', () => {
   }
 
   expect(send(values)).toEqual(values)
-  expect(send({url: new URL('http://a.b/c')})).toEqual({url: 'http://a.b/c'})
+  expect(send({ url: new URL('http://a.b/c') })).toEqual({
+    url: 'http://a.b/c',
+  })
 })
 
 /** Vike would drop the values of all stores */
@@ -218,7 +225,7 @@ test('a value that cannot be sent is left out with a message', () => {
   cycle.self = cycle
   const values = send({
     before: new Error('before'),
-    fn: {error: new Error('dropped'), onClick() {}},
+    fn: { error: new Error('dropped'), onClick() {} },
     symbol: Symbol('a'),
     cycle,
     date: new Date('x'),
@@ -243,13 +250,15 @@ test('a value that throws or that the serializer refuses', () => {
         throw Error('not loaded')
       },
     },
-    marked: {id: 1, [Symbol('meta')]: 1},
+    marked: { id: 1, [Symbol('meta')]: 1 },
     after: 1,
   }
 
-  expect(toClient(values)).toEqual({values: {marked: values.marked, after: 1}})
+  expect(toClient(values)).toEqual({
+    values: { marked: values.marked, after: 1 },
+  })
   const canSend = (value: unknown) => typeof value === 'number'
-  expect(toClient(values, canSend)).toEqual({values: {after: 1}})
+  expect(toClient(values, canSend)).toEqual({ values: { after: 1 } })
   expect(log.mock.calls.map(([message]) => message)).toEqual([
     expect.stringContaining('"lazy" is not sent to the browser'),
     expect.stringContaining('not loaded'),
@@ -259,8 +268,8 @@ test('a value that throws or that the serializer refuses', () => {
 
 test('the source is left as is', () => {
   const error = new Error('a')
-  const source = {list: [error], map: {error}, same: {id: 1}}
-  const {values} = toClient(source)
+  const source = { list: [error], map: { error }, same: { id: 1 } }
+  const { values } = toClient(source)
 
   expect(source.list[0]).toBe(error)
   expect(source.map.error).toBe(error)
@@ -269,7 +278,7 @@ test('the source is left as is', () => {
 
 /** Vike gives such a proxy to hooks, a new one for every kind of them */
 const asProxy = (pageContext: any): any =>
-  new Proxy(pageContext, {get: (target, name) => target[name]})
+  new Proxy(pageContext, { get: (target, name) => target[name] })
 /** the way Vike keeps getters in the copies of `+onPrerenderStart` */
 const copyOf = (pageContext: any): any =>
   Object.defineProperties({}, Object.getOwnPropertyDescriptors(pageContext))
@@ -278,9 +287,9 @@ test('every request has a scope of its own', async () => {
   const [first, second] = [{}, {}] as any[]
   onCreatePageContext(first)
   onCreatePageContext(second)
-  await allSettled(set, {scope: first.effectorScope, params: 5})
+  await allSettled(set, { scope: first.effectorScope, params: 5 })
 
-  expect(first._effectorValues.values).toMatchObject({a: 5})
+  expect(first._effectorValues.values).toMatchObject({ a: 5 })
   expect(second.effectorScope.getState($a)).toBe(0)
   expect(second.effectorScope).toBe(second.effectorScope)
 })
@@ -294,7 +303,7 @@ test('a page that does not use the scope sends nothing', () => {
 
 test('a scope of the user is taken', () => {
   const [effectorScope, later] = [fork(), fork()]
-  const pageContext: any = {effectorScope}
+  const pageContext: any = { effectorScope }
   onCreatePageContext(asProxy(pageContext))
   const proxy = asProxy(pageContext)
   proxy.effectorScope = later
@@ -308,7 +317,7 @@ test('a scope of the user is taken', () => {
 
 /** Vike starts the hook of the project before the hook of the extension */
 test.each([false, true])('getScope, isClientSide: %s', isClientSide => {
-  const pageContext: any = {isClientSide}
+  const pageContext: any = { isClientSide }
   const scope = getScope(pageContext)
   onCreatePageContext(pageContext)
 
@@ -320,7 +329,7 @@ test.each([false, true])('getScope, isClientSide: %s', isClientSide => {
 test('a copy of pageContext gets a copy of the scope', async () => {
   const pageContext: any = {}
   onCreatePageContext(pageContext)
-  await allSettled(set, {scope: pageContext.effectorScope, params: 5})
+  await allSettled(set, { scope: pageContext.effectorScope, params: 5 })
   const copy = Object.defineProperties(
     {},
     Object.getOwnPropertyDescriptors(pageContext),
@@ -331,9 +340,9 @@ test('a copy of pageContext gets a copy of the scope', async () => {
 })
 
 test('the copy has handlers and values that are not sent', async () => {
-  const effectorScope = fork({handlers: [[fx, () => 'mock']]})
-  await allSettled(setLocal, {scope: effectorScope, params: 'secret'})
-  const pageContext: any = {effectorScope}
+  const effectorScope = fork({ handlers: [[fx, () => 'mock']] })
+  await allSettled(setLocal, { scope: effectorScope, params: 'secret' })
+  const pageContext: any = { effectorScope }
   onCreatePageContext(pageContext)
   getScope(pageContext)
   const copy = Object.defineProperties(
@@ -345,7 +354,7 @@ test('the copy has handlers and values that are not sent', async () => {
   expect(copy._effectorValues.values).not.toHaveProperty('local')
   expect(scope.getState($local)).toBe('secret')
   expect(copy._effectorValues.values).not.toHaveProperty('local')
-  expect(await allSettled(fx, {scope})).toMatchObject({value: 'mock'})
+  expect(await allSettled(fx, { scope })).toMatchObject({ value: 'mock' })
 })
 
 /** pages of locales are prerendered at the same time */
@@ -355,11 +364,11 @@ test.each([false, true])(
     const pageContext: any = {}
     if (hook) {
       const scope = getScope(asProxy(pageContext))
-      await allSettled(setLocal, {scope, params: 'from the hook'})
+      await allSettled(setLocal, { scope, params: 'from the hook' })
     }
     onCreatePageContext(asProxy(pageContext))
     const [first, second] = [copyOf(pageContext), copyOf(pageContext)]
-    await allSettled(set, {scope: first.effectorScope, params: 5})
+    await allSettled(set, { scope: first.effectorScope, params: 5 })
 
     expect(second.effectorScope.getState($a)).toBe(0)
     expect(second.effectorScope.getState($local)).toBe(
@@ -369,11 +378,11 @@ test.each([false, true])(
 )
 
 test('every copy may have a scope of the user', () => {
-  const pageContext: any = {effectorScope: fork({values: [[$a, 1]]})}
+  const pageContext: any = { effectorScope: fork({ values: [[$a, 1]] }) }
   onCreatePageContext(asProxy(pageContext))
   const copies = [2, 3, 4].map(() => copyOf(pageContext))
-  asProxy(copies[0]).effectorScope = fork({values: [[$a, 2]]})
-  asProxy(copies[1]).effectorScope = fork({values: [[$a, 3]]})
+  asProxy(copies[0]).effectorScope = fork({ values: [[$a, 2]] })
+  asProxy(copies[1]).effectorScope = fork({ values: [[$a, 3]] })
 
   const read = () => copies.map(copy => copy.effectorScope.getState($a))
   expect(read()).toEqual([2, 3, 1])
@@ -383,7 +392,7 @@ test('every copy may have a scope of the user', () => {
 
 /** nobody has read these stores before the copy is made */
 test('a copy has the values that were given to fork', () => {
-  const $noSid = createStore('none', {serialize: 'ignore'})
+  const $noSid = createStore('none', { serialize: 'ignore' })
   const list = {
     write: (x: Map<string, number>) => Object.fromEntries(x),
     read: (x: Record<string, number>) => new Map(Object.entries(x)),
@@ -398,7 +407,7 @@ test('a copy has the values that were given to fork', () => {
     [$map, new Map([['key', 1]])],
     [$a, 4],
   ]
-  const pageContext: any = {effectorScope: fork({values})}
+  const pageContext: any = { effectorScope: fork({ values }) }
   onCreatePageContext(asProxy(pageContext))
 
   for (const copy of [copyOf(pageContext), copyOf(pageContext)]) {
@@ -416,13 +425,13 @@ test('a call that is still running is not pending in a copy', async () => {
   const fx = createEffect(() => new Promise<void>(done => setTimeout(done)))
   const pageContext: any = {}
   const scope = getScope(asProxy(pageContext))
-  const call = allSettled(fx, {scope})
+  const call = allSettled(fx, { scope })
   const copy = copyOf(pageContext).effectorScope
 
   expect(scope.getState(fx.pending)).toBe(true)
   expect(copy.getState(fx.pending)).toBe(false)
   await call
-  await allSettled(fx, {scope: copy})
+  await allSettled(fx, { scope: copy })
   expect(copy.getState(fx.inFlight)).toBe(0)
 })
 
@@ -437,28 +446,31 @@ test('a changed store of a copy goes through serialize.write', async () => {
   const copy = copyOf(pageContext)
 
   expect(copy.effectorScope.getState($date)).toEqual(new Date(7))
-  expect(copy._effectorValues.values).toEqual({date: 7})
+  expect(copy._effectorValues.values).toEqual({ date: 7 })
 })
 
 /** vike-react renders the head without `Wrapper` */
 test('useUnit reads the scope in the head of React', async () => {
-  const {createContext, createElement, isValidElement, useContext} =
+  const { createContext, createElement, isValidElement, useContext } =
     await import('react')
-  const {renderToStaticMarkup} = await import('react-dom/server')
-  const {useUnit} = await import('effector-react')
-  const Meta = () => createElement('meta', {name: String(useUnit($a))})
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { useUnit } = await import('effector-react')
+  const Meta = () => createElement('meta', { name: String(useUnit($a)) })
   const Page = createContext('')
   const WithPage = () =>
-    createElement('meta', {name: `${useContext(Page)}${useUnit($a)}`})
+    createElement('meta', { name: `${useContext(Page)}${useUnit($a)}` })
   /** `<Head>` with two children */
-  const list = [createElement(Meta, {key: 1}), createElement(Meta, {key: 2})]
-  const config = {Head: [Meta, createElement(Meta), null, undefined]}
+  const list = [
+    createElement(Meta, { key: 1 }),
+    createElement(Meta, { key: 2 }),
+  ]
+  const config = { Head: [Meta, createElement(Meta), null, undefined] }
   const pageContext: any = {
     config,
-    _configViaHook: {Head: [Meta, list, WithPage]},
+    _configViaHook: { Head: [Meta, list, WithPage] },
   }
   onCreatePageContext(pageContext)
-  await allSettled(set, {scope: pageContext.effectorScope, params: 5})
+  await allSettled(set, { scope: pageContext.effectorScope, params: 5 })
 
   onAfterRenderHtml(pageContext)
 
@@ -468,7 +480,7 @@ test('useUnit reads the scope in the head of React', async () => {
     renderToStaticMarkup(
       isValidElement(head) || Array.isArray(head)
         ? head
-        : createElement(Page.Provider, {value: '/a'}, createElement(head)),
+        : createElement(Page.Provider, { value: '/a' }, createElement(head)),
     )
   const added = pageContext._configViaHook.Head
   expect([first, second, ...added].map(render)).toEqual([
@@ -481,13 +493,13 @@ test('useUnit reads the scope in the head of React', async () => {
   expect(empty).toEqual([null, undefined])
   /** Vike has one config for all requests */
   expect(config.Head[0]).toBe(Meta)
-  expect(() => onAfterRenderHtml({config: {}} as any)).not.toThrow()
+  expect(() => onAfterRenderHtml({ config: {} } as any)).not.toThrow()
 })
 
 /** a page without the extension may have created the app of Vue */
 test('the app of Vue gets the scope once', () => {
-  const app: any = {use: vi.fn()}
-  const pageContext: any = {app, effectorScope: fork()}
+  const app: any = { use: vi.fn() }
+  const pageContext: any = { app, effectorScope: fork() }
   installScope(pageContext)
   installScope(pageContext)
   installScope({} as any)
@@ -496,9 +508,9 @@ test('the app of Vue gets the scope once', () => {
 })
 
 test('in the browser the scope takes values that come after the hook', () => {
-  const pageContext: any = {isClientSide: true}
+  const pageContext: any = { isClientSide: true }
   onCreatePageContext(pageContext)
-  pageContext._effectorValues = {values: {a: 3}}
+  pageContext._effectorValues = { values: { a: 3 } }
 
   expect(pageContext.effectorScope.getState($a)).toBe(3)
 })

@@ -1,11 +1,11 @@
-import {createRequire} from 'module'
-import {resolve} from 'path'
-import type {Environment, Plugin, createFilter} from 'vite'
-import type {EffectorPluginOptions} from '../options'
-import {CoreOptions, createTransform} from './core'
+import { createRequire } from 'module'
+import { resolve } from 'path'
+import type { Environment, Plugin, createFilter } from 'vite'
+import type { EffectorPluginOptions } from '../options'
+import { CoreOptions, createTransform } from './core'
 
 /** plugins whose refresh does not look at what a component file exports */
-const isSimpleRefresh = ({name}: Plugin) => name === 'solid'
+const isSimpleRefresh = ({ name }: Plugin) => name === 'solid'
 
 /** in a monorepo only a package with models may have it */
 function hasEffector(root: string) {
@@ -18,7 +18,7 @@ function hasEffector(root: string) {
 }
 
 export function createPlugin(
-  {hmr = true, ...options}: CoreOptions & Pick<EffectorPluginOptions, 'hmr'>,
+  { hmr = true, ...options }: CoreOptions & Pick<EffectorPluginOptions, 'hmr'>,
   filter: typeof createFilter,
   /** by default the `root` of Vite */
   projectRoot?: string,
@@ -28,10 +28,10 @@ export function createPlugin(
   const builds = new WeakMap<Environment, ReturnType<typeof createBuild>>()
 
   /** the transform for the environment of this hook */
-  function getTransform({environment}: {environment: Environment}) {
+  function getTransform({ environment }: { environment: Environment }) {
     let transform = builds.get(environment)
     if (!transform) {
-      const {root} = environment.config
+      const { root } = environment.config
       transform = createBuild(projectRoot || root, filter)
       builds.set(environment, transform)
     }
@@ -42,7 +42,7 @@ export function createPlugin(
     {
       name: 'effector',
       enforce: 'pre',
-      config: ({root = '.', worker, optimizeDeps, environments}) => ({
+      config: ({ root = '.', worker, optimizeDeps, environments }) => ({
         /**
          * An import added here is not seen by the scan of dependencies, and Vite
          * would find `effector` late and reload the page. With `exclude` of the
@@ -65,7 +65,7 @@ export function createPlugin(
           ? {}
           : {
               plugins: () =>
-                createPlugin({hmr, ...options}, filter, projectRoot),
+                createPlugin({ hmr, ...options }, filter, projectRoot),
             },
       }),
       buildStart() {
@@ -82,8 +82,8 @@ export function createPlugin(
           this.error('use @lenialno/effector-vite/rolldown outside of Vite')
         }
         /** a unit would get two sids, and the options may be different */
-        const {plugins} = this.environment
-        if (plugins.filter(({name}) => name === 'effector').length > 1) {
+        const { plugins } = this.environment
+        if (plugins.filter(({ name }) => name === 'effector').length > 1) {
           this.error('@lenialno/effector-vite is in the config twice')
         }
       },
@@ -101,8 +101,8 @@ export function createPlugin(
           id: /^[^?]*\.(?:[cm]?[jt]sx?|vue|svelte)(?:$|[?#])|\.astro\?.*type=script/,
         },
         handler(code, id) {
-          const {environment} = this
-          const {server, consumer, cacheDir} = environment.config
+          const { environment } = this
+          const { server, consumer, cacheDir } = environment.config
           /**
            * A dependency bundled by Vite. The folder may be set to any place,
            * not only to node_modules.
@@ -119,7 +119,10 @@ export function createPlugin(
             server.hmr !== false
           const acceptsAnyExports =
             isHot && environment.plugins.some(isSimpleRefresh)
-          return getTransform(this)(this, code, id, {isHot, acceptsAnyExports})
+          return getTransform(this)(this, code, id, {
+            isHot,
+            acceptsAnyExports,
+          })
         },
       },
     },

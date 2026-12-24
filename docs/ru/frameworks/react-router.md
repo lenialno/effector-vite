@@ -4,8 +4,8 @@
 
 ```ts [React Router]
 import effector from '@lenialno/effector-vite'
-import {reactRouter} from '@react-router/dev/vite'
-import {defineConfig} from 'vite'
+import { reactRouter } from '@react-router/dev/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), reactRouter()],
@@ -14,9 +14,9 @@ export default defineConfig({
 
 ```ts [TanStack Start]
 import effector from '@lenialno/effector-vite'
-import {tanstackStart} from '@tanstack/react-start/plugin/vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), tanstackStart(), react()],
@@ -53,16 +53,18 @@ bun add effector effector-react
 
 ```ts
 // app/scope.ts
-import {fork, serialize} from 'effector'
-import type {Scope} from 'effector'
-import {useEffect, useMemo} from 'react'
+import { fork, serialize } from 'effector'
+import type { Scope } from 'effector'
+import { useEffect, useMemo } from 'react'
 
 let clientScope: Scope | undefined
 
 export function useScope(values: Record<string, unknown>) {
   const scope = useMemo(
     () =>
-      fork({values: {...(clientScope && serialize(clientScope)), ...values}}),
+      fork({
+        values: { ...(clientScope && serialize(clientScope)), ...values },
+      }),
     [values],
   )
   // an effect runs only in the browser and only for the scope on the page
@@ -77,22 +79,22 @@ export function useScope(values: Record<string, unknown>) {
 
 ```tsx
 // app/routes/home.tsx
-import {allSettled, fork, serialize} from 'effector'
-import {Provider} from 'effector-react'
-import type {LoaderFunctionArgs} from 'react-router'
-import {appStarted} from '../model'
-import {Page} from '../Page'
-import {useScope} from '../scope'
-import type {Route} from './+types/home'
+import { allSettled, fork, serialize } from 'effector'
+import { Provider } from 'effector-react'
+import type { LoaderFunctionArgs } from 'react-router'
+import { appStarted } from '../model'
+import { Page } from '../Page'
+import { useScope } from '../scope'
+import type { Route } from './+types/home'
 
-export async function loader({request}: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
   const id = Number(new URL(request.url).searchParams.get('id'))
   const scope = fork()
-  await allSettled(appStarted, {scope, params: {id}})
-  return {values: serialize(scope)}
+  await allSettled(appStarted, { scope, params: { id } })
+  return { values: serialize(scope) }
 }
 
-export default function Home({loaderData}: Route.ComponentProps) {
+export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <Provider value={useScope(loaderData.values)}>
       <Page />
@@ -109,28 +111,28 @@ export default function Home({loaderData}: Route.ComponentProps) {
 
 ```tsx
 // src/routes/index.tsx
-import {createFileRoute} from '@tanstack/react-router'
-import {allSettled, fork, serialize} from 'effector'
-import {Provider} from 'effector-react'
-import {appStarted} from '../model'
-import {Page} from '../Page'
-import {useScope} from '../scope'
+import { createFileRoute } from '@tanstack/react-router'
+import { allSettled, fork, serialize } from 'effector'
+import { Provider } from 'effector-react'
+import { appStarted } from '../model'
+import { Page } from '../Page'
+import { useScope } from '../scope'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>) => ({
     id: Number(search.id),
   }),
-  loaderDeps: ({search}) => ({id: search.id}),
-  loader: async ({deps: {id}}) => {
+  loaderDeps: ({ search }) => ({ id: search.id }),
+  loader: async ({ deps: { id } }) => {
     const scope = fork()
-    await allSettled(appStarted, {scope, params: {id}})
-    return {values: serialize(scope)}
+    await allSettled(appStarted, { scope, params: { id } })
+    return { values: serialize(scope) }
   },
   component: Home,
 })
 
 function Home() {
-  const {values} = Route.useLoaderData()
+  const { values } = Route.useLoaderData()
   return (
     <Provider value={useScope(values)}>
       <Page />
@@ -142,19 +144,21 @@ function Home() {
 При переходе этот loader выполняется в браузере, и эффекты модели тоже. Чтобы они остались на сервере, создавайте скоуп в серверной функции:
 
 ```tsx
-import {createServerFn} from '@tanstack/react-start'
+import { createServerFn } from '@tanstack/react-start'
 
 const loadValues = createServerFn()
   .validator((id: number) => id)
-  .handler(async ({data: id}) => {
+  .handler(async ({ data: id }) => {
     const scope = fork()
-    await allSettled(appStarted, {scope, params: {id}})
+    await allSettled(appStarted, { scope, params: { id } })
     return serialize(scope)
   })
 
 export const Route = createFileRoute('/')({
   // the rest is the same
-  loader: async ({deps: {id}}) => ({values: await loadValues({data: id})}),
+  loader: async ({ deps: { id } }) => ({
+    values: await loadValues({ data: id }),
+  }),
 })
 ```
 
@@ -162,7 +166,7 @@ export const Route = createFileRoute('/')({
 TanStack Start выносит компонент маршрута в отдельный чанк, который загружается после loader. Стор, который нужен только компоненту, во время loader ещё не создан, и его значение теряется. Держите юниты в файле модели или отключите деление:
 
 ```ts
-tanstackStart({router: {codeSplittingOptions: {defaultBehavior: []}}})
+tanstackStart({ router: { codeSplittingOptions: { defaultBehavior: [] } } })
 ```
 
 :::

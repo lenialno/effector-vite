@@ -1,5 +1,5 @@
-import {expect, test} from 'vitest'
-import {run} from './run'
+import { expect, test } from 'vitest'
+import { run } from './run'
 
 const files = {
   'event.ts': `import {createEvent} from 'effector'
@@ -27,7 +27,7 @@ const edit = {
  * main.ts, so the region of the first version has to be cleared by the second.
  */
 test('subscriptions of the previous version are removed', async () => {
-  expect(await run('hmr', {files, edit})).toEqual([
+  expect(await run('hmr', { files, edit })).toEqual([
     'first version',
     1,
     'second version',
@@ -39,10 +39,10 @@ test('subscriptions of the previous version are removed', async () => {
  * The old version of a module on the server may still answer a request, so
  * nothing is cleared there.
  */
-test.each([{options: {hmr: false}}, {consumer: 'server'}])(
+test.each([{ options: { hmr: false } }, { consumer: 'server' }])(
   'they stay with %j',
   async input => {
-    expect(await run('hmr', {files, edit, ...input})).toEqual([
+    expect(await run('hmr', { files, edit, ...input })).toEqual([
       'first version',
       1,
       'first version',
@@ -77,8 +77,8 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    options: {factories: ['./factory']},
-    edit: {'model.ts': model.replace('first', 'second')},
+    options: { factories: ['./factory'] },
+    edit: { 'model.ts': model.replace('first', 'second') },
   })
   delete (globalThis as any).page
 
@@ -100,7 +100,7 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    edit: {'log.ts': '// nothing is left'},
+    edit: { 'log.ts': '// nothing is left' },
   })
 
   expect(log).toEqual(['watch', 'main', 'main'])
@@ -165,7 +165,7 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    edit: {'model.ts': model.replace('first', 'second')},
+    edit: { 'model.ts': model.replace('first', 'second') },
   })
   delete (globalThis as any).user
 
@@ -213,9 +213,9 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    alias: {'effector-storage/local': 'storage.ts'},
-    options: {factories: ['./createSaved']},
-    edit: {'model.ts': model.replace('first', 'second')},
+    alias: { 'effector-storage/local': 'storage.ts' },
+    options: { factories: ['./createSaved'] },
+    edit: { 'model.ts': model.replace('first', 'second') },
   })
   delete (globalThis as any).version
 
@@ -262,7 +262,7 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    edit: {'audit.ts': audit.replace('first', 'second')},
+    edit: { 'audit.ts': audit.replace('first', 'second') },
   })
   const [, load, update] = log.join().split(/(?<=click),/)
   const start = log.slice(0, log.indexOf('click'))
@@ -303,7 +303,7 @@ globalThis.updated?.()
 import.meta.hot.accept()
 `,
     },
-    edit: {'form.ts': form.replace('first', 'second')},
+    edit: { 'form.ts': form.replace('first', 'second') },
   })
   delete (globalThis as any).form
 

@@ -1,5 +1,5 @@
-import {AstNode, Binding, Scope, findBinding} from './scope'
-import {Call, FindAutoImport, readCallee, unwrap} from './transform'
+import { AstNode, Binding, Scope, findBinding } from './scope'
+import { Call, FindAutoImport, readCallee, unwrap } from './transform'
 
 /** a domain calls the function for every unit that it gets later */
 export const DOMAIN_HOOKS = [
@@ -92,7 +92,7 @@ export function markHotCalls(
     if (binding.kind === 'import' || !binding.init) return false
     const node = unwrap(binding.init)
     if (node.type !== 'CallExpression') return false
-    const callee = readCallee({node, scope: binding.scope!}, findAutoImport)
+    const callee = readCallee({ node, scope: binding.scope! }, findAutoImport)
     return callee?.from === 'module' && isStorage(callee.source)
   }
   for (const call of calls) {
@@ -164,7 +164,7 @@ export function markHotCalls(
   for (const call of kept) {
     if (isNeeded || !call.topLevel) call.region = 'kept'
   }
-  return calls.some(({region, hook}) => region || hook)
+  return calls.some(({ region, hook }) => region || hook)
 }
 
 /**
@@ -173,7 +173,7 @@ export function markHotCalls(
  */
 export function hasSharedExports(ast: AstNode, scope: Scope, calls: Call[]) {
   const hotNodes = new Set(
-    calls.filter(({region}) => region === 'own').map(({node}) => node),
+    calls.filter(({ region }) => region === 'own').map(({ node }) => node),
   )
 
   function isShared(name: string, init?: AstNode) {
@@ -202,15 +202,15 @@ export function hasSharedExports(ast: AstNode, scope: Scope, calls: Call[]) {
         : isShared('Default', value)
     }
     if (node.type !== 'ExportNamedDeclaration') return false
-    const {declaration, specifiers} = node
+    const { declaration, specifiers } = node
     if (!declaration) {
       return specifiers.some(
-        ({local, exportKind}: AstNode) =>
+        ({ local, exportKind }: AstNode) =>
           exportKind !== 'type' && isSharedName(local.name),
       )
     }
     if (declaration.type === 'VariableDeclaration') {
-      return declaration.declarations.some(({id, init}: AstNode) =>
+      return declaration.declarations.some(({ id, init }: AstNode) =>
         isShared(id.name || '', init),
       )
     }
@@ -240,12 +240,12 @@ export function hasSharedExports(ast: AstNode, scope: Scope, calls: Call[]) {
  * every module.
  */
 export function createRegionCode({
-  names: {createNode, clearNode, region},
+  names: { createNode, clearNode, region },
   isShared,
   isCalled,
   isPruned,
 }: {
-  names: {createNode: string; clearNode: string; region: string}
+  names: { createNode: string; clearNode: string; region: string }
   /**
    * Importers have to take the new units. solid-refresh updates only the file
    * itself, whatever it exports.

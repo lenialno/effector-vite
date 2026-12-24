@@ -18,7 +18,7 @@ export default {
 
 ```ts [tsdown.config.ts]
 import effector from '@lenialno/effector-vite/rolldown'
-import {defineConfig} from 'tsdown'
+import { defineConfig } from 'tsdown'
 
 export default defineConfig({
   entry: 'src/index.ts',

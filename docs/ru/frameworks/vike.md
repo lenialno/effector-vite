@@ -34,7 +34,7 @@ bun add @lenialno/effector-vite
 import effector from '@lenialno/effector-vite'
 import react from '@vitejs/plugin-react'
 import vike from 'vike/plugin'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), vike(), react()],
@@ -45,7 +45,7 @@ export default defineConfig({
 import effector from '@lenialno/effector-vite'
 import vue from '@vitejs/plugin-vue'
 import vike from 'vike/plugin'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), vike(), vue()],
@@ -56,7 +56,7 @@ export default defineConfig({
 import effector from '@lenialno/effector-vite'
 import solid from 'vike-solid/vite'
 import vike from 'vike/plugin'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), vike(), solid()],
@@ -69,7 +69,7 @@ export default defineConfig({
 
 ```ts [+config.ts, React]
 // pages/+config.ts
-import type {Config} from 'vike/types'
+import type { Config } from 'vike/types'
 import vikeReact from 'vike-react/config'
 import vikeEffector from '@lenialno/effector-vite/vike/react/config'
 
@@ -80,7 +80,7 @@ export default {
 
 ```ts [+config.ts, Vue]
 // pages/+config.ts
-import type {Config} from 'vike/types'
+import type { Config } from 'vike/types'
 import vikeVue from 'vike-vue/config'
 import vikeEffector from '@lenialno/effector-vite/vike/vue/config'
 
@@ -91,7 +91,7 @@ export default {
 
 ```ts [+config.ts, Solid]
 // pages/+config.ts
-import type {Config} from 'vike/types'
+import type { Config } from 'vike/types'
 import vikeSolid from 'vike-solid/config'
 import vikeEffector from '@lenialno/effector-vite/vike/solid/config'
 
@@ -110,9 +110,9 @@ export default {
 
 ```ts
 // pages/item/@id/+data.ts
-import {allSettled} from 'effector'
-import type {PageContextServer} from 'vike/types'
-import {loadItemFx} from '../../../model'
+import { allSettled } from 'effector'
+import type { PageContextServer } from 'vike/types'
+import { loadItemFx } from '../../../model'
 
 export async function data(pageContext: PageContextServer) {
   await allSettled(loadItemFx, {
@@ -130,10 +130,10 @@ export async function data(pageContext: PageContextServer) {
 
 ```ts
 // pages/+onCreatePageContext.server.ts
-import {getScope} from '@lenialno/effector-vite/vike'
-import {allSettled} from 'effector'
-import type {PageContextServer} from 'vike/types'
-import {sessionOpened} from '../model'
+import { getScope } from '@lenialno/effector-vite/vike'
+import { allSettled } from 'effector'
+import type { PageContextServer } from 'vike/types'
+import { sessionOpened } from '../model'
 
 export async function onCreatePageContext(pageContext: PageContextServer) {
   await allSettled(sessionOpened, {
@@ -148,7 +148,7 @@ export async function onCreatePageContext(pageContext: PageContextServer) {
 Чтобы подменить обработчики, задайте здесь свой скоуп, пока его никто не прочитал:
 
 ```ts
-pageContext.effectorScope = fork({handlers: [[loadItemFx, mock]]})
+pageContext.effectorScope = fork({ handlers: [[loadItemFx, mock]] })
 ```
 
 В браузере учитывается только первый, потому что он живёт весь визит.

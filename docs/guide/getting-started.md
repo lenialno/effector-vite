@@ -36,7 +36,7 @@ pnpm and Yarn skip versions that are less than a day old. Wait a day or ask for 
 // vite.config.ts
 import effector from '@lenialno/effector-vite'
 import react from '@vitejs/plugin-react'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), react()],
@@ -54,7 +54,7 @@ Nuxt has a [module](../frameworks/nuxt.md) in place of the plugin. It also makes
 Print the sid of a store made by `createStore`, in the browser or on the server:
 
 ```ts
-import {createStore} from 'effector'
+import { createStore } from 'effector'
 
 const $count = createStore(0)
 console.log($count.sid, $count.shortName)

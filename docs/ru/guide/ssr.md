@@ -25,22 +25,22 @@
 
 ```ts
 // src/model.ts
-import {createEffect, createEvent, createStore, sample} from 'effector'
+import { createEffect, createEvent, createStore, sample } from 'effector'
 
-export type Item = {id: number; title: string}
+export type Item = { id: number; title: string }
 
 export const loadItemFx = createEffect(async (id: number): Promise<Item> => {
   const response = await fetch(`https://api.example.com/items/${id}`)
   return response.json()
 })
 
-export const appStarted = createEvent<{id: number}>()
+export const appStarted = createEvent<{ id: number }>()
 
 export const $item = createStore<Item | null>(null)
 
 $item.on(loadItemFx.doneData, (_, item) => item)
 
-sample({clock: appStarted, fn: ({id}) => id, target: loadItemFx})
+sample({ clock: appStarted, fn: ({ id }) => id, target: loadItemFx })
 ```
 
 ## Свой сервер
@@ -57,7 +57,7 @@ sample({clock: appStarted, fn: ({id}) => id, target: loadItemFx})
 Экранируйте `<`, иначе строка от пользователя может закрыть скрипт:
 
 ```ts
-const {html, values} = await render(id)
+const { html, values } = await render(id)
 const json = JSON.stringify(values).replace(/</g, '\\u003c')
 const page = template
   .replace('<!--app-->', () => html)

@@ -1,9 +1,9 @@
-import {fork, serialize} from 'effector'
-import type {Scope} from 'effector'
-import type {PageContext} from 'vike/types'
-import {copyScope} from '../scope/internals'
-import {toClient} from '../scope/values'
-import {getClientScope} from './clientScope'
+import { fork, serialize } from 'effector'
+import type { Scope } from 'effector'
+import type { PageContext } from 'vike/types'
+import { copyScope } from '../scope/internals'
+import { toClient } from '../scope/values'
+import { getClientScope } from './clientScope'
 import type {} from './types'
 
 /**

@@ -50,7 +50,7 @@ It needs Vite 8, effector 23.4 or newer, and Node 20.19 or 22.12 and newer. With
 // vite.config.ts
 import effector from '@lenialno/effector-vite'
 import react from '@vitejs/plugin-react'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), react()],

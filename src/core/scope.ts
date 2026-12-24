@@ -7,11 +7,11 @@ export type AstNode = {
 }
 
 /** `imported` is `*` for a namespace and `default` for a default import */
-export type ImportBinding = {kind: 'import'; source: string; imported: string}
+export type ImportBinding = { kind: 'import'; source: string; imported: string }
 
 /** where an identifier comes from */
 export type Binding =
-  {kind: 'local'; init?: AstNode; scope?: Scope} | ImportBinding
+  { kind: 'local'; init?: AstNode; scope?: Scope } | ImportBinding
 
 export type Scope = {
   parent: Scope | null
@@ -23,7 +23,7 @@ export type Scope = {
 export const createScope = (
   parent: Scope | null,
   isFunction: boolean,
-): Scope => ({parent, isFunction, names: new Map()})
+): Scope => ({ parent, isFunction, names: new Map() })
 
 /** undefined means a global */
 export function findBinding(scope: Scope | null, name: string) {
@@ -33,7 +33,7 @@ export function findBinding(scope: Scope | null, name: string) {
   }
 }
 
-const LOCAL: Binding = {kind: 'local'}
+const LOCAL: Binding = { kind: 'local' }
 
 const isNode = (value: any): value is AstNode =>
   value && typeof value === 'object' && typeof value.type === 'string'
@@ -90,9 +90,9 @@ function enterScope(node: AstNode, scope: Scope): Scope {
       return scope
     case 'VariableDeclaration': {
       const target = node.kind === 'var' ? functionScope(scope) : scope
-      for (const {id, init} of node.declarations) {
+      for (const { id, init } of node.declarations) {
         if (id.type === 'Identifier' && init) {
-          target.names.set(id.name, {kind: 'local', init, scope})
+          target.names.set(id.name, { kind: 'local', init, scope })
         } else {
           declarePattern(target, id)
         }

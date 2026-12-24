@@ -1,4 +1,4 @@
-import {defineConfig, type DefaultTheme} from 'vitepress'
+import { defineConfig, type DefaultTheme } from 'vitepress'
 
 const REPOSITORY = 'https://github.com/lenialno/effector-vite'
 const SITE = 'https://lenialno.github.io/effector-vite/'
@@ -104,15 +104,15 @@ export default defineConfig({
   base: '/effector-vite/',
   cleanUrls: true,
   lastUpdated: true,
-  sitemap: {hostname: SITE},
+  sitemap: { hostname: SITE },
   head: [
-    ['link', {rel: 'icon', href: '/effector-vite/favicon.svg'}],
-    ['meta', {property: 'og:type', content: 'website'}],
-    ['meta', {property: 'og:image', content: `${SITE}social-preview.png`}],
-    ['meta', {name: 'twitter:card', content: 'summary_large_image'}],
+    ['link', { rel: 'icon', href: '/effector-vite/favicon.svg' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:image', content: `${SITE}social-preview.png` }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
   /** search engines get both languages of a page */
-  transformHead({pageData}) {
+  transformHead({ pageData }) {
     if (pageData.isNotFound) return []
     const path = pageData.relativePath
       .replace(/^ru\//, '')
@@ -121,12 +121,12 @@ export default defineConfig({
     const isRu = pageData.relativePath.startsWith('ru/')
 
     return [
-      ['link', {rel: 'canonical', href: SITE + (isRu ? 'ru/' : '') + path}],
-      ['link', {rel: 'alternate', hreflang: 'en', href: SITE + path}],
-      ['link', {rel: 'alternate', hreflang: 'ru', href: `${SITE}ru/${path}`}],
-      ['link', {rel: 'alternate', hreflang: 'x-default', href: SITE + path}],
-      ['meta', {property: 'og:title', content: pageData.title}],
-      ['meta', {property: 'og:description', content: pageData.description}],
+      ['link', { rel: 'canonical', href: SITE + (isRu ? 'ru/' : '') + path }],
+      ['link', { rel: 'alternate', hreflang: 'en', href: SITE + path }],
+      ['link', { rel: 'alternate', hreflang: 'ru', href: `${SITE}ru/${path}` }],
+      ['link', { rel: 'alternate', hreflang: 'x-default', href: SITE + path }],
+      ['meta', { property: 'og:title', content: pageData.title }],
+      ['meta', { property: 'og:description', content: pageData.description }],
     ]
   },
   locales: {
@@ -135,8 +135,8 @@ export default defineConfig({
       lang: 'en',
       themeConfig: {
         nav: [
-          {text: en.guide, link: '/guide/getting-started'},
-          {text: en.options, link: '/guide/options'},
+          { text: en.guide, link: '/guide/getting-started' },
+          { text: en.options, link: '/guide/options' },
         ],
         sidebar: createSidebar('', en),
         editLink: editLink('Edit this page on GitHub'),
@@ -149,14 +149,14 @@ export default defineConfig({
         'Плагин для Vite 8, который добавляет sid юнитам effector без Babel. React, Vue, Solid, Svelte, Astro, Vike и Nuxt.',
       themeConfig: {
         nav: [
-          {text: ru.guide, link: '/ru/guide/getting-started'},
-          {text: ru.options, link: '/ru/guide/options'},
+          { text: ru.guide, link: '/ru/guide/getting-started' },
+          { text: ru.options, link: '/ru/guide/options' },
         ],
         sidebar: createSidebar('/ru', ru),
         editLink: editLink('Изменить страницу на GitHub'),
-        outline: {label: 'На этой странице'},
-        docFooter: {prev: 'Назад', next: 'Дальше'},
-        lastUpdated: {text: 'Обновлено'},
+        outline: { label: 'На этой странице' },
+        docFooter: { prev: 'Назад', next: 'Дальше' },
+        lastUpdated: { text: 'Обновлено' },
         returnToTopLabel: 'Наверх',
         sidebarMenuLabel: 'Меню',
         darkModeSwitchLabel: 'Тема',
@@ -180,7 +180,7 @@ export default defineConfig({
       alt: '',
     },
     socialLinks: [
-      {icon: 'github', link: REPOSITORY},
+      { icon: 'github', link: REPOSITORY },
       {
         icon: 'npm',
         link: 'https://www.npmjs.com/package/@lenialno/effector-vite',
@@ -192,7 +192,7 @@ export default defineConfig({
         locales: {
           ru: {
             translations: {
-              button: {buttonText: 'Поиск', buttonAriaLabel: 'Поиск'},
+              button: { buttonText: 'Поиск', buttonAriaLabel: 'Поиск' },
               modal: {
                 displayDetails: 'Показать подробности',
                 resetButtonTitle: 'Сбросить поиск',

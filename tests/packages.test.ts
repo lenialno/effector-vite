@@ -5,11 +5,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import {tmpdir} from 'node:os'
-import {dirname, join} from 'node:path'
-import {afterAll, beforeAll, expect, test} from 'vitest'
-import {stripQuery} from '../src/core/factories'
-import {createPackageFinder} from '../src/core/packages'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { stripQuery } from '../src/core/factories'
+import { createPackageFinder } from '../src/core/packages'
 import effector from '../src/index'
 
 let root: string
@@ -25,11 +25,11 @@ beforeAll(() => {
     'node_modules/ui/package.json': '{"name": "ui", "version": "2.0.0"}',
   }
   for (const [file, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, file)), {recursive: true})
+    mkdirSync(dirname(join(root, file)), { recursive: true })
     writeFileSync(join(root, file), text)
   }
 })
-afterAll(() => rmSync(root, {recursive: true, force: true}))
+afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 test('the closest package with a name owns the file', () => {
   /** the root of a build is a part of neither */
@@ -93,13 +93,15 @@ test('a file without package.json does not depend on the place', () => {
 /** with both of them Vite serves two copies of effector */
 test('exclude of the user wins over the include of the plugin', () => {
   const project = join(import.meta.dirname, '..')
-  const exclude = {exclude: ['effector']}
+  const exclude = { exclude: ['effector'] }
   const read = (config: object) =>
-    (effector()[0] as any).config({root: project, ...config}).optimizeDeps
+    (effector()[0] as any).config({ root: project, ...config }).optimizeDeps
 
-  expect(read({})).toEqual({include: ['effector']})
-  expect(read({optimizeDeps: exclude})).toEqual({include: []})
-  expect(read({environments: {client: {optimizeDeps: exclude}}})).toEqual({
-    include: [],
-  })
+  expect(read({})).toEqual({ include: ['effector'] })
+  expect(read({ optimizeDeps: exclude })).toEqual({ include: [] })
+  expect(read({ environments: { client: { optimizeDeps: exclude } } })).toEqual(
+    {
+      include: [],
+    },
+  )
 })

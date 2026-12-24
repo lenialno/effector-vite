@@ -1,7 +1,7 @@
-import type {Scope, fork, launch} from 'effector'
-import type {Internals, Ref, SourceRef} from './internals'
-import {fromServer} from './values'
-import type {ServerValues} from './values'
+import type { Scope, fork, launch } from 'effector'
+import type { Internals, Ref, SourceRef } from './internals'
+import { fromServer } from './values'
+import type { ServerValues } from './values'
 
 /**
  * The scope of a tab. The functions of effector are parameters, so the scope is
@@ -25,7 +25,7 @@ export function createClientScope(effector: {
     const values = isNew ? fromServer(data) : {}
     if (!scope) {
       /** with `values` it reads later values through `serialize.read` too */
-      scope = protect(provided || effector.fork({values}))
+      scope = protect(provided || effector.fork({ values }))
       if (!provided) return scope
     }
     for (const node of mergeValues(scope, values)) waiting.add(node)
@@ -37,10 +37,10 @@ export function createClientScope(effector: {
     if (waiting.size === 0) return
     const target = [...waiting]
     waiting.clear()
-    effector.launch({target, params: target.map(() => null), scope} as any)
+    effector.launch({ target, params: target.map(() => null), scope } as any)
   }
 
-  return {getClientScope, notifyComponents}
+  return { getClientScope, notifyComponents }
 }
 
 /**
@@ -61,7 +61,7 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
   /** nodes of stores that got another value */
   const nodes: unknown[] = []
   const internals = target as any as Internals
-  const {reg, values: initial, sidIdMap, additionalLinks} = internals
+  const { reg, values: initial, sidIdMap, additionalLinks } = internals
   const own = Object.prototype.hasOwnProperty
   /** for the stores that this scope has not read yet */
   Object.assign(initial.sidMap, values)
@@ -77,7 +77,7 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
   const changed = new Set<string>()
   for (const id in reg) {
     const ref = reg[id]
-    const {sid, serialize} = ref.meta || {}
+    const { sid, serialize } = ref.meta || {}
     if (!sid || !own.call(values, sid)) continue
     const value =
       typeof serialize === 'object' ? serialize.read(values[sid]) : values[sid]
@@ -93,7 +93,7 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
     if (result === undefined) {
       result = changed.has(ref.id)
       checked.set(ref.id, result)
-      for (const {from} of ref.before || []) {
+      for (const { from } of ref.before || []) {
         if (from && isStale(from)) result = true
       }
       checked.set(ref.id, result)
@@ -111,7 +111,7 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
     if (isChanged && !changed.has(id)) delete reg[id]
   })
 
-  for (const {meta} of stale) {
+  for (const { meta } of stale) {
     /**
      * Only `createWatch` and the hooks of bindings put nodes there. The nodes of
      * effector-solid have no `meta.watchOp`, so there is no check for it.

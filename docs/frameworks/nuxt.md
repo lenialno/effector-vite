@@ -36,7 +36,7 @@ export default defineNuxtConfig({
 
 ```ts
 // app/model.ts
-type User = {name: string}
+type User = { name: string }
 
 export const loadUserFx = createEffect(() => $fetch<User>('/api/user'))
 
@@ -46,16 +46,16 @@ export const $user = createStore<User | null>(null)
 
 $user.on(loadUserFx.doneData, (_, user) => user)
 
-sample({clock: pageOpened, target: loadUserFx})
+sample({ clock: pageOpened, target: loadUserFx })
 ```
 
 ```vue
 <!-- app/pages/index.vue -->
 <script setup lang="ts">
-import {$user, pageOpened} from '~/model'
+import { $user, pageOpened } from '~/model'
 
-const {$effectorScope: scope} = useNuxtApp()
-await callOnce(() => allSettled(pageOpened, {scope}))
+const { $effectorScope: scope } = useNuxtApp()
+await callOnce(() => allSettled(pageOpened, { scope }))
 const user = useUnit($user)
 </script>
 

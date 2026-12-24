@@ -4,11 +4,11 @@
 // astro.config.mjs
 import react from '@astrojs/react'
 import effector from '@lenialno/effector-vite'
-import {defineConfig} from 'astro/config'
+import { defineConfig } from 'astro/config'
 
 export default defineConfig({
   integrations: [react()],
-  vite: {plugins: [effector()]},
+  vite: { plugins: [effector()] },
 })
 ```
 
@@ -16,8 +16,8 @@ export default defineConfig({
 
 ```ts
 // src/scope.ts
-import {fork} from 'effector'
-import type {Scope} from 'effector'
+import { fork } from 'effector'
+import type { Scope } from 'effector'
 
 export type Values = Record<string, unknown>
 
@@ -33,9 +33,9 @@ if (!import.meta.env.SSR) {
 const scopes = new WeakMap<Values, Scope>()
 
 export function getScope(values: Values): Scope {
-  if (!import.meta.env.SSR) return (pageScope ??= fork({values}))
+  if (!import.meta.env.SSR) return (pageScope ??= fork({ values }))
   let scope = scopes.get(values)
-  if (!scope) scopes.set(values, (scope = fork({values})))
+  if (!scope) scopes.set(values, (scope = fork({ values })))
   return scope
 }
 ```
@@ -57,16 +57,16 @@ const values = serialize(scope)
 
 ```tsx
 // src/islands/Counter.tsx
-import {Provider, useUnit} from 'effector-react'
-import {$count, inc} from '../model'
-import {getScope, type Values} from '../scope'
+import { Provider, useUnit } from 'effector-react'
+import { $count, inc } from '../model'
+import { getScope, type Values } from '../scope'
 
 function Content() {
   const [count, onInc] = useUnit([$count, inc])
   return <button onClick={() => onInc()}>{count}</button>
 }
 
-export default function Counter({values}: {values: Values}) {
+export default function Counter({ values }: { values: Values }) {
   return (
     <Provider value={getScope(values)}>
       <Content />

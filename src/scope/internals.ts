@@ -1,5 +1,5 @@
-import {fork} from 'effector'
-import type {Scope} from 'effector'
+import { fork } from 'effector'
+import type { Scope } from 'effector'
 
 /** the parts of the scope and of its references that are in use here */
 export type Ref = {
@@ -10,18 +10,18 @@ export type Ref = {
     /** effector itself sets it: `loadFx.inFlight` */
     named?: string | null
     derived?: boolean
-    serialize?: 'ignore' | {read(value: any): any}
+    serialize?: 'ignore' | { read(value: any): any }
     /** the reference outside of a scope, it knows how to compute the value */
     stateRef?: SourceRef
   }
 }
-export type SourceRef = {id: string; before?: {from?: SourceRef}[]}
+export type SourceRef = { id: string; before?: { from?: SourceRef }[] }
 export type Internals = {
   handlers: unknown
   /** references that were read, by id */
   reg: Record<string, Ref>
   /** initial values, `idMap` is for `fork({values: [[$store, value]]})` */
-  values: {sidMap: Record<string, unknown>; idMap: Record<string, unknown>}
+  values: { sidMap: Record<string, unknown>; idMap: Record<string, unknown> }
   sidIdMap: Record<string, string>
   /** values in `sidMap` are the result of `serialize` */
   fromSerialize?: boolean
@@ -48,7 +48,7 @@ export function copyScope(source: Scope): Scope {
     to.sidSerializeSettings.set(sid, settings)
   })
   for (const id in from.reg) {
-    const {current, meta} = from.reg[id]
+    const { current, meta } = from.reg[id]
     /** a derived store is computed again */
     if (!meta || meta.derived) continue
     /** a call that is still running ends in the source, not in the copy */

@@ -1,8 +1,8 @@
-import {isAbsolute, relative} from 'path'
-import type {createFilter} from 'vite'
-import type {TransformOptions} from '../options'
-import {readers} from './blocks'
-import type {Block} from './blocks'
+import { isAbsolute, relative } from 'path'
+import type { createFilter } from 'vite'
+import type { TransformOptions } from '../options'
+import { readers } from './blocks'
+import type { Block } from './blocks'
 import {
   Context,
   DEFAULT_FACTORIES,
@@ -16,9 +16,15 @@ import {
   hasSharedExports,
   markHotCalls,
 } from './hmr'
-import {insertText} from './insert'
-import {createPackageFinder} from './packages'
-import {AstNode, ImportBinding, Scope, createScope, findBinding} from './scope'
+import { insertText } from './insert'
+import { createPackageFinder } from './packages'
+import {
+  AstNode,
+  ImportBinding,
+  Scope,
+  createScope,
+  findBinding,
+} from './scope'
 import {
   Call,
   collectCalls,
@@ -31,7 +37,7 @@ import {
   transformCalls,
 } from './transform'
 
-type AutoImport = {from: string; name: string} | undefined
+type AutoImport = { from: string; name: string } | undefined
 
 export type CoreOptions = Omit<TransformOptions, 'autoImports'> & {
   /** a function is for the module of Nuxt only */
@@ -122,7 +128,7 @@ export type TransformContext = Context & {
   /** throws on a syntax error */
   parse(
     code: string,
-    options: {lang: Lang; astType: 'js'; preserveParens: true},
+    options: { lang: Lang; astType: 'js'; preserveParens: true },
   ): any
 }
 
@@ -153,7 +159,7 @@ export function createTransform({
   debugSids = false,
   transformLegacyDomainMethods = false,
 }: CoreOptions) {
-  const options = {addNames, addLoc, debugSids, transformLegacyDomainMethods}
+  const options = { addNames, addLoc, debugSids, transformLegacyDomainMethods }
   const factories = createFactories(factoryEntries)
   /**
    * A file without any of these words has nothing to change, and a search is
@@ -170,7 +176,7 @@ export function createTransform({
         ])
 
   return function createBuild(root: string, filter?: typeof createFilter) {
-    const isIncluded = filter && filter(include, exclude, {resolve: root})
+    const isIncluded = filter && filter(include, exclude, { resolve: root })
     const findFactories = factories.createFinder(root)
     const findPackage = createPackageFinder(root)
     /** files that had units, the last one of them may be removed */
@@ -180,7 +186,11 @@ export function createTransform({
       context: TransformContext,
       code: string,
       id: string,
-      {isHot = false, acceptsAnyExports = false, addImports = false}: Mode = {},
+      {
+        isHot = false,
+        acceptsAnyExports = false,
+        addImports = false,
+      }: Mode = {},
     ) {
       const file = stripQuery(id)
       const query = new URLSearchParams(id.slice(file.length))
@@ -215,10 +225,10 @@ export function createTransform({
               suffix: query.has('astro') ? `?script${query.get('index')}` : '',
             },
           ]
-      const scripts: (Block & {ast: AstNode; calls: Call[]})[] = []
+      const scripts: (Block & { ast: AstNode; calls: Call[] })[] = []
       let scope: Scope | null = null
       for (const block of blocks) {
-        const {start, end, lang} = block
+        const { start, end, lang } = block
         if (!LANGS[lang]) return
         let ast: AstNode
         try {
@@ -236,7 +246,7 @@ export function createTransform({
         }
         const outer: Scope | null = scope
         scope = createScope(outer, true)
-        scripts.push({...block, ast, calls: collectCalls(ast, scope)})
+        scripts.push({ ...block, ast, calls: collectCalls(ast, scope) })
         /**
          * Vue puts imports of `<script setup>` above both scripts.
          */
@@ -247,7 +257,7 @@ export function createTransform({
         })
       }
 
-      const allCalls = scripts.flatMap(({calls}) => calls)
+      const allCalls = scripts.flatMap(({ calls }) => calls)
       const imports = await readAutoImports(allCalls, file, autoImports)
       const findAutoImport = (name: string) => imports.get(name)
       const sources = new Set<string>()
@@ -261,7 +271,7 @@ export function createTransform({
       const editor = createEditor(code)
       const locate = createLocator(code)
       /** packages of a monorepo have files with the same path */
-      const {name: owner, path} = findPackage(file)
+      const { name: owner, path } = findPackage(file)
       const pathFromRoot = isAbsolute(file) ? relative(root, file) : file
       const names = {
         createNode: createUniqueName(code, '_createNode'),
@@ -278,10 +288,12 @@ export function createTransform({
       const isUnitModule = (source: string) =>
         isFactory(source) || isEffectorModule(source)
       /** it is another copy of effector with regions of its own */
-      const isCompat = scripts.some(({ast}) =>
-        ast.body.some(({source}: AstNode) => source?.value === COMPAT),
+      const isCompat = scripts.some(({ ast }) =>
+        ast.body.some(({ source }: AstNode) => source?.value === COMPAT),
       )
-      for (const {ast, calls, start, end, suffix} of isSkipped ? [] : scripts) {
+      for (const { ast, calls, start, end, suffix } of isSkipped
+        ? []
+        : scripts) {
         let header = ''
         const added: string[] = []
         /**
@@ -323,7 +335,7 @@ export function createTransform({
           locateInScript: offset => locateInBlock(offset - start),
           /** the code of a page is compiled, and lines in it are other ones */
           options:
-            extension === 'astro' ? {...options, addLoc: false} : options,
+            extension === 'astro' ? { ...options, addLoc: false } : options,
           editor,
           findAutoImport,
           isFactory,
@@ -341,7 +353,7 @@ export function createTransform({
       }
       if (addImports) {
         let statements = ''
-        imports.forEach(({source, imported}, name) => {
+        imports.forEach(({ source, imported }, name) => {
           /** the name in `import {createStore} from '#imports'` is taken */
           if (!isEffectorModule(source) || findBinding(scope, name)) return
           statements += `import {${imported} as ${name}} from '${source}';`

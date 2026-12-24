@@ -1,7 +1,7 @@
-import {compile} from 'svelte/compiler'
-import {beforeAll, expect, test} from 'vitest'
-import {run} from './run'
-import type {TransformCase, Transformed} from './run'
+import { compile } from 'svelte/compiler'
+import { beforeAll, expect, test } from 'vitest'
+import { run } from './run'
+import type { TransformCase, Transformed } from './run'
 
 const store = `import {createStore} from 'effector'
 const count = createStore(0)`
@@ -90,9 +90,9 @@ const fast = debounce(typed, 1)
     },
     hot: true,
   },
-  svelteModule: {files: {'src/counter.svelte.ts': store}},
+  svelteModule: { files: { 'src/counter.svelte.ts': store } },
   sveltePart: {
-    files: {'src/App.svelte?svelte&type=style&lang.css': `/* ${store} */`},
+    files: { 'src/App.svelte?svelte&type=style&lang.css': `/* ${store} */` },
   },
   astroScript: {
     files: {
@@ -104,15 +104,15 @@ const fast = debounce(typed, 1)
       'src/pages/index.astro': store,
       'package.json': '{}',
     },
-    options: {addLoc: true},
+    options: { addLoc: true },
   },
-  astroContainer: {files: {'src/pages/index.astro?container': store}},
+  astroContainer: { files: { 'src/pages/index.astro?container': store } },
   astroStyle: {
     files: {
       'src/pages/index.astro?astro&type=style&index=0&lang.css': `/* ${store} */`,
     },
   },
-  astroSource: {files: {'src/pages/index.astro?raw': store}},
+  astroSource: { files: { 'src/pages/index.astro?raw': store } },
   gates: {
     files: {
       'src/gates.ts': `import {createGate as react} from 'effector-react'
@@ -184,7 +184,7 @@ test('attributes of a Svelte script', () => {
 
 /** the same import in both scripts is an error in Svelte */
 test('factories in both scripts of a Svelte component', () => {
-  const {code} = results.svelteFactories
+  const { code } = results.svelteFactories
 
   expect(() => compile(code, {})).not.toThrow()
   expect(getSids('svelteFactories')).toHaveLength(2)

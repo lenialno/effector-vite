@@ -1,7 +1,7 @@
-import {readFileSync} from 'fs'
-import {dirname, isAbsolute, join, relative} from 'path'
+import { readFileSync } from 'fs'
+import { dirname, isAbsolute, join, relative } from 'path'
 
-type Package = {name: string; folder: string}
+type Package = { name: string; folder: string }
 
 /**
  * undefined is for a folder without the file, `{"type": "module"}` has no name.
@@ -10,7 +10,7 @@ type Package = {name: string; folder: string}
 function readName(folder: string): string | undefined {
   try {
     const manifest = readFileSync(join(folder, 'package.json'), 'utf8')
-    const {name, version} = JSON.parse(manifest)
+    const { name, version } = JSON.parse(manifest)
     const isDependency = /[\\/]node_modules[\\/]/.test(folder)
     return name && version && isDependency ? `${name}@${version}` : name || ''
   } catch {}
@@ -31,21 +31,21 @@ export function createPackageFinder(root: string) {
     const name = readName(folder)
     const parent = dirname(folder)
     const outer = name || parent === folder ? undefined : find(parent)
-    const found = outer || (name === undefined ? undefined : {name, folder})
+    const found = outer || (name === undefined ? undefined : { name, folder })
     packages.set(folder, found)
     return found
   }
 
   return (file: string) => {
     /** `virtual:model.ts`, it has no folder */
-    if (!isAbsolute(file)) return {name: '', path: `/${file}`}
-    const {name, folder} = find(dirname(file)) || {name: '', folder: root}
+    if (!isAbsolute(file)) return { name: '', path: `/${file}` }
+    const { name, folder } = find(dirname(file)) || { name: '', folder: root }
     /**
      * Without package.json it is the path from the closest folder that has both
      * the file and the root. It does not hold the place of the project on the
      * disk, and `/src/main.ts` of a virtual module stays as it is.
      */
     const path = relative(folder, file).replace(/\\/g, '/')
-    return {name, path: `/${path.replace(/^(\.\.\/)+/, '')}`}
+    return { name, path: `/${path.replace(/^(\.\.\/)+/, '')}` }
   }
 }

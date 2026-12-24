@@ -1,4 +1,4 @@
-import type {Config} from 'vike/types'
+import type { Config } from 'vike/types'
 /** for the types of the settings of vike-solid */
 import type {} from 'vike-solid/config'
 import '../types'
@@ -6,7 +6,7 @@ import '../types'
 const config = {
   /** Vike wants it to be equal to the name in the nearest package.json */
   name: '@lenialno/effector-vite/vike/solid',
-  require: {vike: '>=0.5.0', 'vike-solid': '>=0.8.0'},
+  require: { vike: '>=0.5.0', 'vike-solid': '>=0.8.0' },
   passToClient: ['_effectorValues'],
   onCreatePageContext:
     'import:@lenialno/effector-vite/__internal/vike/onCreatePageContext:onCreatePageContext',

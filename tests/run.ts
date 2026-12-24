@@ -6,24 +6,24 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import {tmpdir} from 'node:os'
-import {dirname, join, resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
-import {rolldown} from 'rolldown'
+import { rolldown } from 'rolldown'
 import {
   build,
   createRunnableDevEnvironment,
   createServer,
   parseSync,
 } from 'vite'
-import {afterAll} from 'vitest'
+import { afterAll } from 'vitest'
 import effector from '../src/index'
 import effectorNuxt from '../src/nuxt'
-import {calls} from './nuxtKit'
+import { calls } from './nuxtKit'
 import effectorRolldown from '../src/rolldown'
-import type {EffectorPluginOptions} from '../src/options'
-import type {EffectorRolldownOptions} from '../src/rolldown'
+import type { EffectorPluginOptions } from '../src/options'
+import type { EffectorRolldownOptions } from '../src/rolldown'
 
 export type Project = {
   /** path from the root of the project and content */
@@ -68,7 +68,7 @@ function createProject(files: Record<string, string>) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'effector-vite-')))
   dirs.push(root)
   for (const file in files) {
-    mkdirSync(dirname(join(root, file)), {recursive: true})
+    mkdirSync(dirname(join(root, file)), { recursive: true })
     writeFileSync(join(root, file), files[file])
   }
   return root
@@ -77,7 +77,7 @@ function createProject(files: Record<string, string>) {
 /** a project lies in a temporary folder, which has no node_modules */
 const modules = resolve(import.meta.dirname, '../node_modules')
 const libraries = [
-  {find: /^effector$/, replacement: join(modules, 'effector/effector.mjs')},
+  { find: /^effector$/, replacement: join(modules, 'effector/effector.mjs') },
   {
     find: /^effector-vue\/composition$/,
     replacement: join(modules, 'effector-vue/composition.mjs'),
@@ -110,7 +110,7 @@ const createConfig = (root: string, plugins: any[]) => ({
   plugins,
   configFile: false as const,
   logLevel: 'silent' as const,
-  resolve: {alias: libraries},
+  resolve: { alias: libraries },
   define: {
     __VUE_PROD_DEVTOOLS__: 'false',
     __VUE_OPTIONS_API__: 'true',
@@ -135,16 +135,16 @@ async function transform({
     name: 'result',
     transform(code: string, module: string) {
       if (module === join(root, id)) {
-        result = {code, map: (this as any).getCombinedSourcemap()}
+        result = { code, map: (this as any).getCombinedSourcemap() }
       }
     },
   }
   const config = createConfig(root, [
     vue(),
     effector(options),
-    ...plugins.map(name => ({name})),
+    ...plugins.map(name => ({ name })),
     /** a page of Astro is transformed after its compiler */
-    id.includes('.astro') ? read : {...read, enforce: 'pre'},
+    id.includes('.astro') ? read : { ...read, enforce: 'pre' },
   ])
   const server = await createServer({
     ...config,
@@ -161,8 +161,8 @@ async function transform({
       hasWarned: false,
     },
     appType: 'custom',
-    optimizeDeps: {noDiscovery: true, include: []},
-    server: {middlewareMode: true, ws: false, hmr: hot ? {} : false},
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, ws: false, hmr: hot ? {} : false },
   })
   /** libraries are not installed, and Vite fails after the plugin */
   const error = await server.environments.client.pluginContainer
@@ -170,12 +170,12 @@ async function transform({
     .catch(error => error)
   await server.close()
   if (!result) throw error
-  return {...result, warnings}
+  return { ...result, warnings }
 }
 
 /** builds `client.ts` and `server.ts`, and starts the server in dev as well */
-async function ssr({files, options}: Project) {
-  const root = createProject({'package.json': '{"type": "module"}', ...files})
+async function ssr({ files, options }: Project) {
+  const root = createProject({ 'package.json': '{"type": "module"}', ...files })
   const config = createConfig(root, [vue(), effector(options)])
   const output = (dir: string, input: string) => ({
     outDir: dir,
@@ -183,36 +183,36 @@ async function ssr({files, options}: Project) {
     rolldownOptions: {
       input: join(root, input),
       preserveEntrySignatures: 'strict' as const,
-      output: {entryFileNames: 'index.js'},
+      output: { entryFileNames: 'index.js' },
     },
   })
   await Promise.all([
-    build({...config, build: output('dist/client', 'client.ts')}),
+    build({ ...config, build: output('dist/client', 'client.ts') }),
     build({
       ...config,
-      ssr: {noExternal: true},
-      build: {...output('dist/server', 'server.ts'), ssr: true},
+      ssr: { noExternal: true },
+      build: { ...output('dist/server', 'server.ts'), ssr: true },
     }),
   ])
   const load = (dir: string) =>
     import(pathToFileURL(join(root, dir, 'index.js')).href)
   const client = await load('dist/client')
   const server = await load('dist/server')
-  const {html, values} = await server.render()
+  const { html, values } = await server.render()
   const dev = await createServer({
     ...config,
     appType: 'custom',
-    ssr: {noExternal: true},
-    optimizeDeps: {noDiscovery: true, include: []},
-    server: {middlewareMode: true, ws: false},
+    ssr: { noExternal: true },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, ws: false },
   })
-  const {sids} = await dev.ssrLoadModule('/server.ts')
+  const { sids } = await dev.ssrLoadModule('/server.ts')
   await dev.close()
   return {
     html,
     values,
     hydrated: client.hydrate(values),
-    sids: {client: client.sids, server: server.sids, dev: sids},
+    sids: { client: client.sids, server: server.sids, dev: sids },
   }
 }
 
@@ -248,19 +248,19 @@ export const createHotContext = url => new Hot(globalThis.hmrClient, url)`
   }
   const server = await createServer({
     ...createConfig(root, [client, effector(options)]),
-    resolve: {alias: [...libraries, ...readAlias(root, alias)]},
+    resolve: { alias: [...libraries, ...readAlias(root, alias)] },
     appType: 'custom',
-    optimizeDeps: {noDiscovery: true, include: []},
+    optimizeDeps: { noDiscovery: true, include: [] },
     /**
      * A real watcher may take the files of a new project for changed ones and
      * reload all of them.
      */
-    server: {middlewareMode: true, ws: false, watch: null},
+    server: { middlewareMode: true, ws: false, watch: null },
     environments: {
       page: {
         consumer,
-        resolve: {noExternal: true},
-        optimizeDeps: {noDiscovery: true, include: []},
+        resolve: { noExternal: true },
+        optimizeDeps: { noDiscovery: true, include: [] },
         dev: {
           moduleRunnerTransform: true,
           createEnvironment: (name, config) =>
@@ -269,7 +269,7 @@ export const createHotContext = url => new Hot(globalThis.hmrClient, url)`
       },
     },
   })
-  const {runner} = server.environments.page as any
+  const { runner } = server.environments.page as any
   ;(globalThis as any).hmrClient = runner.hmrClient
   await runner.import('/main.ts')
   const isUpdated = new Promise<void>(done => {
@@ -286,7 +286,7 @@ export const createHotContext = url => new Hot(globalThis.hmrClient, url)`
 
 /** builds `main.ts` as a library, returns the code of each package */
 async function library(
-  {files, options, packages = ['.']}: LibraryCase,
+  { files, options, packages = ['.'] }: LibraryCase,
   task: 'vite' | 'rolldown',
 ) {
   const project = createProject(files)
@@ -296,12 +296,12 @@ async function library(
     const plugin = effector(options)
     return Promise.all(
       roots.map(async root => {
-        const {output}: any = await build({
+        const { output }: any = await build({
           root,
           configFile: false,
           logLevel: 'silent',
           plugins: [vue(), plugin],
-          resolve: {tsconfigPaths: true},
+          resolve: { tsconfigPaths: true },
           build: {
             write: false,
             minify: false,
@@ -320,7 +320,7 @@ async function library(
   const component = {
     name: 'component',
     transform: {
-      filter: {id: /\.vue$/},
+      filter: { id: /\.vue$/ },
       handler: (code: string) => ({
         code: /<script.*?>([^]*?)<\/script>/.exec(code)![1],
         moduleType: 'ts' as const,
@@ -337,7 +337,7 @@ async function library(
         tsconfig: true,
         plugins: [component, plugin],
       })
-      const {output} = await bundle.generate()
+      const { output } = await bundle.generate()
       await bundle.close()
       return output[0].code
     }),
@@ -345,7 +345,7 @@ async function library(
 }
 
 /** what Vite and Nitro do with the files of a project */
-async function nuxt({files, options, layers = [], links = {}}: NuxtCase) {
+async function nuxt({ files, options, layers = [], links = {} }: NuxtCase) {
   for (const name in calls) delete calls[name]
   const root = createProject(files)
   for (const name in links) {
@@ -363,41 +363,41 @@ async function nuxt({files, options, layers = [], links = {}}: NuxtCase) {
       buildDir: join(root, '.nuxt'),
     },
   }
-  const {setup, defaults} = effectorNuxt as any
-  await setup({...defaults(app), ...options}, app)
+  const { setup, defaults } = effectorNuxt as any
+  await setup({ ...defaults(app), ...options }, app)
   hooks['imports:context']({
     getImportMap: async () =>
       new Map(
         [
-          {from: 'effector', name: 'createStore'},
-          {from: 'effector', name: 'createEvent'},
-          {from: 'effector-vue/composition', name: 'createGate'},
-          {from: '#app/nuxt', name: 'useRuntimeConfig'},
+          { from: 'effector', name: 'createStore' },
+          { from: 'effector', name: 'createEvent' },
+          { from: 'effector-vue/composition', name: 'createGate' },
+          { from: '#app/nuxt', name: 'useRuntimeConfig' },
         ].map(item => [item.name, item]),
       ),
   })
   const nitro: any = {}
   hooks['nitro:config'](nitro)
   const plugins = ['revive-payload', 'payload', 'view-transitions'].map(
-    name => ({src: `/nuxt/dist/app/plugins/${name}.client.js`}),
+    name => ({ src: `/nuxt/dist/app/plugins/${name}.client.js` }),
   )
-  hooks['app:resolve']?.({plugins})
+  hooks['app:resolve']?.({ plugins })
   const context: any = {
     warn() {},
     /** an import of `#shared/a` is external and has no extension in Nuxt */
     async resolve(source: string, importer: string) {
       if (source.startsWith('#shared/')) {
-        return {id: `${root}//${source.slice(1)}`, external: true}
+        return { id: `${root}//${source.slice(1)}`, external: true }
       }
       const id = join(dirname(importer), `${source}.ts`)
-      return id.slice(root.length + 1) in files ? {id} : null
+      return id.slice(root.length + 1) in files ? { id } : null
     },
     environment: {
       mode: 'build',
-      config: {root: app.options.srcDir, server: {}},
+      config: { root: app.options.srcDir, server: {} },
     },
     parse(code: string, options: any) {
-      const {program, errors} = parseSync('x', code, options)
+      const { program, errors } = parseSync('x', code, options)
       if (errors.length > 0) throw errors[0]
       return program
     },
@@ -447,5 +447,5 @@ export const run = <Result>(
 ): Promise<Result> => tasks[task](input) as Promise<any>
 
 afterAll(() => {
-  for (const dir of dirs) rmSync(dir, {recursive: true, force: true})
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })

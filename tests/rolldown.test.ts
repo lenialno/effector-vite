@@ -1,9 +1,9 @@
-import {expect, test, vi} from 'vitest'
+import { expect, test, vi } from 'vitest'
 import effector from '../src/rolldown'
 import * as rolldownModule from '../src/rolldown'
 import * as viteModule from '../src/index'
-import {createPlugin} from '../src/core/plugin'
-import {LibraryCase, run} from './run'
+import { createPlugin } from '../src/core/plugin'
+import { LibraryCase, run } from './run'
 
 const files = {
   'package.json': '{"name": "library"}',
@@ -40,7 +40,7 @@ const getSids = (code: string) =>
 test('sids are the same as in a build of Vite', async () => {
   const project: LibraryCase = {
     files,
-    options: {factories: ['./lib/counter'], exclude: ['legacy/**']},
+    options: { factories: ['./lib/counter'], exclude: ['legacy/**'] },
   }
 
   const [rolldown] = await run<string[]>('rolldown', project)
@@ -66,13 +66,13 @@ export const b = createCounter()
   })
 
   const codes = await run<string[]>('rolldown', {
-    files: {...createPackage('users'), ...createPackage('orders')},
-    options: {factories: ['./lib/counter']},
+    files: { ...createPackage('users'), ...createPackage('orders') },
+    options: { factories: ['./lib/counter'] },
     packages: ['users', 'orders'],
   } satisfies LibraryCase)
 
   const sids = codes.map(getSids)
-  expect(sids.map(({length}) => length)).toEqual([3, 3])
+  expect(sids.map(({ length }) => length)).toEqual([3, 3])
   expect(new Set(sids.flat()).size).toBe(6)
 })
 
@@ -96,7 +96,7 @@ export * from './src/model'
       'shared/old.ts': store,
     },
     packages: ['client', 'apps/server'],
-    options: {debugSids: true},
+    options: { debugSids: true },
   } satisfies LibraryCase)
   const [client, server] = codes.map(getSids)
 
@@ -109,7 +109,7 @@ export * from './src/model'
 
 /** Rolldown before 1.2.1 matches it with nothing */
 test('a pattern with ./ at the start', () => {
-  const {filter} = effector({
+  const { filter } = effector({
     include: './src/**',
     exclude: ['./src/old/**', /legacy/],
   }).transform as any
@@ -138,7 +138,7 @@ export const ${name} = createCounter()
 export * from './src/model'
 `,
     },
-    options: {factories: ['@/counter']},
+    options: { factories: ['@/counter'] },
     packages: ['app'],
   } satisfies LibraryCase)
 
@@ -162,7 +162,7 @@ export const b = createCounter()
 `,
         'src/counter.ts': files['lib/counter.ts'],
       },
-      options: {factories: ['@/counter']},
+      options: { factories: ['@/counter'] },
     } satisfies LibraryCase)
 
     expect(getSids(code)).toHaveLength(3)
@@ -170,16 +170,16 @@ export const b = createCounter()
 )
 
 test('a virtual module is skipped', async () => {
-  const {handler} = effector().transform as any
+  const { handler } = effector().transform as any
 
   expect(handler(`import 'effector'`, '\0rolldown/runtime.js')).toBeUndefined()
 })
 
 const start = (meta: object, names?: string[]) => () => {
-  const [{buildStart}] = createPlugin({}, vi.fn()) as any
+  const [{ buildStart }] = createPlugin({}, vi.fn()) as any
   buildStart.call({
     meta,
-    environment: names && {plugins: names.map(name => ({name}))},
+    environment: names && { plugins: names.map(name => ({ name })) },
     error(message: string) {
       throw Error(message)
     },
@@ -191,13 +191,13 @@ test('Vite 7 gets an error', () => {
 })
 
 test('the plugin for Vite tells which one to take', () => {
-  expect(start({rolldownVersion: '1.0.0'})).toThrow(
+  expect(start({ rolldownVersion: '1.0.0' })).toThrow(
     'use @lenialno/effector-vite/rolldown outside of Vite',
   )
 })
 
 test('the plugin for Rolldown does not work in the dev server of Vite', () => {
-  const {buildStart} = effector() as any
+  const { buildStart } = effector() as any
   const context = {
     error(message: string) {
       throw Error(message)
@@ -207,7 +207,7 @@ test('the plugin for Rolldown does not work in the dev server of Vite', () => {
   expect(() => buildStart.call(context, {})).toThrow(
     'use @lenialno/effector-vite in Vite',
   )
-  expect(() => buildStart.call(context, {cwd: '/'})).not.toThrow()
+  expect(() => buildStart.call(context, { cwd: '/' })).not.toThrow()
 })
 
 /** a config may be written as CommonJS */
@@ -216,23 +216,23 @@ test.each([rolldownModule, viteModule])('require gives the plugin', module => {
 })
 
 test('workers get the plugin in a build', () => {
-  const [{config}] = createPlugin({}, vi.fn()) as any
-  const {worker} = config({})
+  const [{ config }] = createPlugin({}, vi.fn()) as any
+  const { worker } = config({})
 
-  expect(worker.plugins().map(({name}: any) => name)).toContain('effector')
+  expect(worker.plugins().map(({ name }: any) => name)).toContain('effector')
   /** the project has its own list, and Vite would join them */
-  expect(config({worker: {plugins: () => []}}).worker).toEqual({})
+  expect(config({ worker: { plugins: () => [] } }).worker).toEqual({})
 })
 
 test('effector is not bundled in advance where it is not installed', () => {
-  const [{config}] = createPlugin({}, vi.fn()) as any
+  const [{ config }] = createPlugin({}, vi.fn()) as any
 
   expect(config({}).optimizeDeps.include).toEqual(['effector'])
-  expect(config({root: '/'}).optimizeDeps.include).toEqual([])
+  expect(config({ root: '/' }).optimizeDeps.include).toEqual([])
 })
 
 test('the plugin added twice gives an error', () => {
-  const meta = {rolldownVersion: '1.0.0'}
+  const meta = { rolldownVersion: '1.0.0' }
 
   expect(start(meta, ['effector', 'effector:astro'])).not.toThrow()
   expect(start(meta, ['effector', 'vite:css', 'effector'])).toThrow('twice')

@@ -1,6 +1,6 @@
-import type {Plugin} from 'rolldown'
-import {createTransform} from './core/core'
-import type {FilePattern, TransformOptions} from './options'
+import type { Plugin } from 'rolldown'
+import { createTransform } from './core/core'
+import type { FilePattern, TransformOptions } from './options'
 
 export type EffectorRolldownOptions = TransformOptions
 
@@ -28,7 +28,7 @@ function effector({
     let transform: ReturnType<typeof createBuild>
     return {
       name: 'effector',
-      buildStart({cwd}) {
+      buildStart({ cwd }) {
         /** the dev server of Vite */
         if (!cwd) this.error('use @lenialno/effector-vite in Vite')
         transform = createBuild(cwd)
@@ -36,7 +36,9 @@ function effector({
       transform: {
         /** the same reason as for `enforce` in the plugin for Vite */
         order: 'pre',
-        filter: {id: {include: toFilter(include), exclude: toFilter(exclude)}},
+        filter: {
+          id: { include: toFilter(include), exclude: toFilter(exclude) },
+        },
         handler(code, id) {
           /**
            * A virtual module has no folder to resolve an alias of a factory
@@ -65,4 +67,4 @@ function effector({
 
 export default effector
 /** what `require` gives in a config written as CommonJS */
-export {effector as 'module.exports'}
+export { effector as 'module.exports' }

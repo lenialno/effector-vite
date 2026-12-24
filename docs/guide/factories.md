@@ -4,7 +4,7 @@ A factory is a function that creates units. A sid comes from the place in the co
 
 ```ts
 // src/shared/createCounter.ts
-import {createEvent, createStore} from 'effector'
+import { createEvent, createStore } from 'effector'
 
 export const createCounter = () => {
   const inc = createEvent()
@@ -12,7 +12,7 @@ export const createCounter = () => {
 
   $count.on(inc, x => x + 1)
 
-  return {$count, inc}
+  return { $count, inc }
 }
 ```
 

@@ -1,4 +1,4 @@
-import {isAbsolute, join, normalize, relative} from 'path'
+import { isAbsolute, join, normalize, relative } from 'path'
 
 /**
  * Libraries whose calls need a sid of their own. The first part is the list of
@@ -19,7 +19,7 @@ export const DEFAULT_FACTORIES = [
 
 /** the part of the plugin context in use */
 export type Context = {
-  resolve(source: string, importer: string): Promise<{id: string} | null>
+  resolve(source: string, importer: string): Promise<{ id: string } | null>
   warn(message: string): void
 }
 

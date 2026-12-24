@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {useData, withBase} from 'vitepress'
-import {computed} from 'vue'
+import { useData, withBase } from 'vitepress'
+import { computed } from 'vue'
 
 const pages = [
   ['React', 'react'],
@@ -16,7 +16,7 @@ const pages = [
   ['Vike', 'vike'],
   ['Rolldown', 'rolldown'],
 ]
-const {lang} = useData()
+const { lang } = useData()
 const isRu = computed(() => lang.value === 'ru')
 </script>
 

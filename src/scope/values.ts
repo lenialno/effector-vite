@@ -52,7 +52,7 @@ export function toClient(
       errors.length = count
     }
   }
-  return errors.length > 0 ? {values, errors} : {values}
+  return errors.length > 0 ? { values, errors } : { values }
 }
 
 class NotSerializable extends Error {}
@@ -81,7 +81,7 @@ const PRIVATE_FIELDS = [
 ]
 
 function copyError(
-  error: Error & {response?: unknown},
+  error: Error & { response?: unknown },
   path: Path,
   errors: Path[],
   parents: unknown[],
@@ -92,7 +92,7 @@ function copyError(
       const count = errors.length
       try {
         const value = copy(source[key], [...path, key], errors, parents)
-        if (value !== undefined) Object.assign(target, {[key]: value})
+        if (value !== undefined) Object.assign(target, { [key]: value })
       } catch {
         errors.length = count
       }
@@ -106,7 +106,7 @@ function copyError(
     const inner = [...path, 'response']
     take(error.response, RESPONSE_FIELDS, result.response as object, inner)
   }
-  return {...result, name: error.name, message: error.message}
+  return { ...result, name: error.name, message: error.message }
 }
 
 /** returns the same object when there is nothing to replace in it */
@@ -165,24 +165,25 @@ function copyFields(
 ) {
   const prototype = Object.getPrototypeOf(value)
   /** an instance of a class is not a plain object for the serializer of Nuxt */
-  let result = prototype && prototype !== Object.prototype ? {...value} : value
+  let result =
+    prototype && prototype !== Object.prototype ? { ...value } : value
   for (const key of Object.keys(value)) {
     const next = copy(value[key], [...path, key], errors, parents)
     if (next === value[key]) continue
-    if (result === value) result = {...value}
+    if (result === value) result = { ...value }
     result[key] = next
   }
   return result
 }
 
 /** puts instances of Error back */
-export function fromServer({values, errors = []}: ServerValues) {
+export function fromServer({ values, errors = [] }: ServerValues) {
   /** an inner error goes first */
   for (const path of [...errors].reverse()) {
     let owner: any = values
     for (const key of path.slice(0, -1)) owner = owner[key]
     const last = path[path.length - 1]
-    const {name, message, ...rest} = owner[last]
+    const { name, message, ...rest } = owner[last]
     const error = Object.assign(new Error(message), rest)
     /** `name` is not enumerable, the same as in a class of errors */
     Object.defineProperty(error, 'name', {

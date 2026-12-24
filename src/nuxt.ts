@@ -9,14 +9,14 @@ import {
   importModule,
   resolveModule,
 } from 'nuxt/kit'
-import type {Nuxt, NuxtModule} from 'nuxt/schema'
-import type {Plugin} from 'vite'
-import {realpathSync} from 'fs'
-import {join} from 'path'
-import {fileURLToPath, pathToFileURL} from 'url'
-import {CoreOptions, createTransform} from './core/core'
-import {createPlugin} from './core/plugin'
-import type {EffectorPluginOptions} from './options'
+import type { Nuxt, NuxtModule } from 'nuxt/schema'
+import type { Plugin } from 'vite'
+import { realpathSync } from 'fs'
+import { join } from 'path'
+import { fileURLToPath, pathToFileURL } from 'url'
+import { CoreOptions, createTransform } from './core/core'
+import { createPlugin } from './core/plugin'
+import type { EffectorPluginOptions } from './options'
 
 /** Paths in the options start from the root of the project, in a layer too */
 export type EffectorNuxtOptions = Omit<EffectorPluginOptions, 'autoImports'> & {
@@ -196,7 +196,7 @@ function importVite(nuxt: string): Promise<typeof import('vite')> {
   const builder = resolveModule('@nuxt/vite-builder', {
     url: pathToFileURL(nuxt),
   })
-  return importModule('vite', {url: pathToFileURL(builder)})
+  return importModule('vite', { url: pathToFileURL(builder) })
 }
 
 /**
@@ -213,7 +213,7 @@ function readLayers(nuxt: Nuxt) {
       shared.push(layer.shared.replace(layer.root, () => root))
     }
   }
-  return {roots, shared}
+  return { roots, shared }
 }
 
 /**
@@ -252,7 +252,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
       compatibility: {
         /** the first version with Vite 8 */
         nuxt: '>=4.5.0',
-        builder: {webpack: false, rspack: false},
+        builder: { webpack: false, rspack: false },
       },
     },
     defaults: nuxt => ({
@@ -260,12 +260,12 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
       /** an application without a server render has nothing to pass */
       scope: nuxt.options.ssr,
     }),
-    async setup({autoImports, scope, ...options}, nuxt) {
-      const {rootDir, buildDir} = nuxt.options
+    async setup({ autoImports, scope, ...options }, nuxt) {
+      const { rootDir, buildDir } = nuxt.options
       const nuxtPath = resolveModule('nuxt', {
         url: pathToFileURL(join(rootDir, 'package.json')),
       })
-      const {createFilter, parseSync} = await importVite(nuxtPath)
+      const { createFilter, parseSync } = await importVite(nuxtPath)
 
       if (scope) {
         addPluginTemplate({
@@ -276,7 +276,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
           filename: 'effector.client.mjs',
           getContents: () => CLIENT_PLUGIN,
         })
-        const {dst} = addTemplate({
+        const { dst } = addTemplate({
           filename: 'effector.payload.mjs',
           getContents: () => PAYLOAD_PLUGIN,
         })
@@ -284,12 +284,12 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
          * Hooks of the router go in the order of plugins, and this one goes
          * right after the plugin of Nuxt that writes the payloads.
          */
-        nuxt.hook('app:resolve', ({plugins}) => {
-          const index = plugins.findIndex(({src}) =>
+        nuxt.hook('app:resolve', ({ plugins }) => {
+          const index = plugins.findIndex(({ src }) =>
             /\/dist\/app\/plugins\/payload\.client\b/.test(src),
           )
           const place = index < 0 ? plugins.length : index + 1
-          plugins.splice(place, 0, {src: dst, mode: 'client'})
+          plugins.splice(place, 0, { src: dst, mode: 'client' })
         })
         addTypeTemplate({
           filename: 'types/effector.d.ts',
@@ -300,7 +300,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
        * Vite does not see the automatic imports when it looks for dependencies.
        * It would find this one late and reload the page.
        */
-      const {optimizeDeps = {}} = nuxt.options.vite
+      const { optimizeDeps = {} } = nuxt.options.vite
       nuxt.options.vite.optimizeDeps = {
         ...optimizeDeps,
         include: [...(optimizeDeps.include || []), 'effector-vue/composition'],
@@ -309,7 +309,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
         for (const from in AUTO_IMPORTS) {
           /** `sample` or `merge` of the project and of its modules go first */
           addImports(
-            AUTO_IMPORTS[from].map(name => ({name, from, priority: -100})),
+            AUTO_IMPORTS[from].map(name => ({ name, from, priority: -100 })),
           )
         }
       }
@@ -318,12 +318,14 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
        * Nuxt adds imports after this plugin. The names come from Nuxt, which
        * covers factories of the project and of other modules as well.
        */
-      let readImports: () => Promise<Map<string, {from: string; name: string}>>
+      let readImports: () => Promise<
+        Map<string, { from: string; name: string }>
+      >
       nuxt.hook('imports:context', context => {
         readImports = context.getImportMap
       })
       const findImport = async (name: string) => (await readImports()).get(name)
-      const {roots, shared} = readLayers(nuxt)
+      const { roots, shared } = readLayers(nuxt)
       const pluginOptions: CoreOptions = {
         exclude: excludeModules(roots),
         ...options,
@@ -331,7 +333,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
       /** both transforms take the same root, since it is a part of a sid */
       addVitePlugin(
         createPlugin(
-          {...pluginOptions, autoImports: findImport},
+          { ...pluginOptions, autoImports: findImport },
           createFilter,
           rootDir,
         ),
@@ -354,7 +356,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
             startsWithAny(file, shared) ? findImport(name) : undefined,
         })(rootDir, createFilter)
         /** Nitro 2 puts these plugins before its own */
-        const {rollupConfig = {}} = config
+        const { rollupConfig = {} } = config
         const plugin: Plugin = {
           name: 'effector:nitro',
           transform(code, path) {
@@ -369,14 +371,14 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
                 resolve: (source, importer) => this.resolve(source, importer),
                 warn: message => this.warn(message),
                 parse(source, options) {
-                  const {program, errors} = parseSync(id, source, options)
+                  const { program, errors } = parseSync(id, source, options)
                   if (errors.length > 0) throw errors[0]
                   return program
                 },
               },
               code,
               id,
-              {addImports: startsWithAny(id, shared)},
+              { addImports: startsWithAny(id, shared) },
             )
           },
         }

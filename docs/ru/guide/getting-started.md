@@ -36,7 +36,7 @@ pnpm и Yarn пропускают версии младше суток. Подо
 // vite.config.ts
 import effector from '@lenialno/effector-vite'
 import react from '@vitejs/plugin-react'
-import {defineConfig} from 'vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), react()],
@@ -54,7 +54,7 @@ export default defineConfig({
 Выведите sid стора из `createStore` в браузере или на сервере:
 
 ```ts
-import {createStore} from 'effector'
+import { createStore } from 'effector'
 
 const $count = createStore(0)
 console.log($count.sid, $count.shortName)

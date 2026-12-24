@@ -4,8 +4,8 @@
 
 ```ts [Svelte]
 import effector from '@lenialno/effector-vite'
-import {svelte} from '@sveltejs/vite-plugin-svelte'
-import {defineConfig} from 'vite'
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), svelte()],
@@ -14,8 +14,8 @@ export default defineConfig({
 
 ```ts [SvelteKit]
 import effector from '@lenialno/effector-vite'
-import {sveltekit} from '@sveltejs/kit/vite'
-import {defineConfig} from 'vite'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [effector(), sveltekit()],
@@ -30,10 +30,10 @@ effector has no bindings for Svelte 5 with scopes. This file is enough:
 
 ```ts
 // src/lib/scope.ts
-import {createWatch, scopeBind} from 'effector'
-import type {EventCallable, Scope, Store} from 'effector'
-import {getContext, setContext} from 'svelte'
-import {createSubscriber} from 'svelte/reactivity'
+import { createWatch, scopeBind } from 'effector'
+import type { EventCallable, Scope, Store } from 'effector'
+import { getContext, setContext } from 'svelte'
+import { createSubscriber } from 'svelte/reactivity'
 
 const KEY = Symbol.for('effector-scope')
 
@@ -50,7 +50,7 @@ export function getScope(): Scope {
 export function useStore<T>(store: Store<T>) {
   const scope = getScope()
   const subscribe = createSubscriber(update =>
-    createWatch({unit: store, scope, fn: update}),
+    createWatch({ unit: store, scope, fn: update }),
   )
   return {
     get current() {
@@ -61,7 +61,7 @@ export function useStore<T>(store: Store<T>) {
 }
 
 export const useEvent = <T>(event: EventCallable<T>) =>
-  scopeBind(event, {scope: getScope()})
+  scopeBind(event, { scope: getScope() })
 ```
 
 Svelte does not allow names that start with `$` in components, so rename a store in the import. The model is the one from [Server rendering](../guide/ssr.md#the-model-in-the-examples) in `src/lib/model.ts`, with two more units:
@@ -115,10 +115,10 @@ The file `src/lib/scope.ts` from above is needed here too. A hook makes a scope 
 
 ```ts
 // src/hooks.server.ts
-import type {Handle} from '@sveltejs/kit/hooks'
-import {fork} from 'effector'
+import type { Handle } from '@sveltejs/kit/hooks'
+import { fork } from 'effector'
 
-export const handle: Handle = ({event, resolve}) => {
+export const handle: Handle = ({ event, resolve }) => {
   event.locals.scope = fork()
   return resolve(event)
 }
@@ -126,13 +126,13 @@ export const handle: Handle = ({event, resolve}) => {
 
 ```ts
 // src/routes/+layout.server.ts
-import {allSettled, serialize} from 'effector'
-import {appStarted} from '#lib/model.ts'
+import { allSettled, serialize } from 'effector'
+import { appStarted } from '#lib/model.ts'
 
-export async function load({url, locals: {scope}}) {
+export async function load({ url, locals: { scope } }) {
   const id = Number(url.searchParams.get('id'))
-  await allSettled(appStarted, {scope, params: {id}})
-  return {values: serialize(scope)}
+  await allSettled(appStarted, { scope, params: { id } })
+  return { values: serialize(scope) }
 }
 ```
 
@@ -180,7 +180,7 @@ For TypeScript describe the scope:
 
 ```ts
 // src/app.d.ts
-import type {Scope} from 'effector'
+import type { Scope } from 'effector'
 
 declare global {
   namespace App {

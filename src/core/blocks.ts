@@ -13,14 +13,14 @@ let svelteCompiler: Promise<typeof import('svelte/compiler')> | undefined
 
 async function readVue(code: string): Promise<Block[]> {
   vueCompiler ||= import('vue/compiler-sfc')
-  const {parse} = await vueCompiler
+  const { parse } = await vueCompiler
   /**
    * Only the places of the scripts are needed. By default Vue also parses every
    * expression of the template and makes source maps, which is slow.
    */
-  const {descriptor} = parse(code, {
+  const { descriptor } = parse(code, {
     sourceMap: false,
-    templateParseOptions: {prefixIdentifiers: false},
+    templateParseOptions: { prefixIdentifiers: false },
   })
   const blocks: Block[] = []
   for (const block of [descriptor.script, descriptor.scriptSetup]) {
@@ -83,7 +83,7 @@ function findSvelteScripts(code: string) {
       suffix: '',
     }
     if (values.has('module') || values.get('context') === 'module') {
-      module ||= {...block, suffix: '?module'}
+      module ||= { ...block, suffix: '?module' }
     } else {
       instance ||= block
     }
@@ -98,29 +98,29 @@ function findSvelteScripts(code: string) {
 
 async function parseSvelte(code: string): Promise<Block[]> {
   svelteCompiler ||= import('svelte/compiler')
-  const {parse} = await svelteCompiler
+  const { parse } = await svelteCompiler
   /** styles may be in SCSS, so they are replaced by spaces */
   const source = code.replace(
     SVELTE_STYLE,
     (_, tag, css) => tag + css.replace(/[^\n]/g, ' '),
   )
-  const {module, instance} = parse(source, {modern: true})
+  const { module, instance } = parse(source, { modern: true })
   /** the parser drops it */
   const shift = code[0] === '\ufeff' ? 1 : 0
   return [module, instance]
     .filter(script => !!script)
-    .map(({content, attributes, context}: any) => ({
+    .map(({ content, attributes, context }: any) => ({
       start: content.start + shift,
       end: content.end + shift,
       lang:
-        attributes.find(({name}: any) => name === 'lang')?.value[0].data ||
+        attributes.find(({ name }: any) => name === 'lang')?.value[0].data ||
         'js',
       suffix: context === 'module' ? '?module' : '',
     }))
 }
 
 async function readSvelte(code: string): Promise<Block[]> {
-  let {blocks, hasMarkupAbove} = findSvelteScripts(code)
+  let { blocks, hasMarkupAbove } = findSvelteScripts(code)
   if (hasMarkupAbove) {
     /**
      * A script inside of an element or a string with a tag: only the parser
@@ -133,9 +133,9 @@ async function readSvelte(code: string): Promise<Block[]> {
     }
   }
   /** Svelte reads the whole component as TypeScript if one script has it */
-  const isTypeScript = blocks.some(({lang}) => /^(ts|typescript)$/.test(lang))
+  const isTypeScript = blocks.some(({ lang }) => /^(ts|typescript)$/.test(lang))
   return blocks.map(block =>
-    isTypeScript && block.lang === 'js' ? {...block, lang: 'ts'} : block,
+    isTypeScript && block.lang === 'js' ? { ...block, lang: 'ts' } : block,
   )
 }
 
