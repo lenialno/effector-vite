@@ -3,6 +3,7 @@ import { resolve } from 'path'
 import type { Environment, Plugin, createFilter } from 'vite'
 import type { EffectorPluginOptions } from '../options'
 import { CoreOptions, createTransform } from './core'
+import { isInstalled } from './linked'
 
 /** plugins whose refresh does not look at what a component file exports */
 const isSimpleRefresh = ({ name }: Plugin) => name === 'solid'
@@ -13,8 +14,13 @@ const isSimpleRefresh = ({ name }: Plugin) => name === 'solid'
  */
 export const reported = new Set<string>()
 
-/** in a monorepo only a package with models may have it */
+/**
+ * In a monorepo only a package with models may have it. Yarn PnP has no
+ * node_modules. In other projects Node does not suit: scripts of pnpm set
+ * `NODE_PATH` to a folder with all packages, and Vite does not look there.
+ */
 function hasEffector(root: string) {
+  if (!process.versions.pnp) return isInstalled(resolve(root), 'effector')
   try {
     createRequire(resolve(root, 'package.json')).resolve('effector')
     return true
@@ -65,6 +71,14 @@ export function createPlugin(
           optimizeDeps: {
             include: isInRoot && !isExcluded ? ['effector'] : [],
           },
+          /**
+           * A linked package may have effector of its own. Two copies give
+           * stores the same numbers, and a scope mixes up their values. Without
+           * effector in the root this makes the second copy itself: the dev
+           * server does not find it from there and runs the file itself, while
+           * libraries import it from node_modules.
+           */
+          resolve: isInRoot ? { dedupe: ['effector'] } : {},
           /**
            * A build takes only these plugins for workers, and the dev server
            * takes all of them.
