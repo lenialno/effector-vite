@@ -14,8 +14,9 @@ const config = {
     'import:@lenialno/effector-vite/__internal/vike/vue/onCreateApp:onCreateApp',
   onBeforeRenderClient:
     'import:@lenialno/effector-vite/__internal/vike/vue/onBeforeRenderClient:onBeforeRenderClient',
+  /** the type before vike-vue 0.9.6 has no import string, the code takes it */
   onAfterRenderClient:
-    'import:@lenialno/effector-vite/__internal/vike/client:onAfterRenderClient',
+    'import:@lenialno/effector-vite/__internal/vike/client:onAfterRenderClient' as unknown as () => void,
 } satisfies Config
 
 export default config

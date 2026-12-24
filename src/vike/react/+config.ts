@@ -21,10 +21,11 @@ const config = {
     'import:@lenialno/effector-vite/__internal/vike/react/Wrapper:Wrapper',
   onAfterRenderHtml:
     'import:@lenialno/effector-vite/__internal/vike/react/onAfterRenderHtml:onAfterRenderHtml',
+  /** the types before vike-react 0.6.4 have no import string, the code takes it */
   onBeforeRenderClient:
-    'import:@lenialno/effector-vite/__internal/vike/client:onBeforeRenderClient',
+    'import:@lenialno/effector-vite/__internal/vike/client:onBeforeRenderClient' as unknown as () => void,
   onAfterRenderClient:
-    'import:@lenialno/effector-vite/__internal/vike/client:onAfterRenderClient',
+    'import:@lenialno/effector-vite/__internal/vike/client:onAfterRenderClient' as unknown as () => void,
 } satisfies Config
 
 export default config
