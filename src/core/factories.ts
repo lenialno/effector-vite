@@ -25,7 +25,7 @@ export type Context = {
 
 /** `model.ts?v=1` or `model.ts#x`, and not `C#/model.ts` */
 export const stripQuery = (id: string) =>
-  id.replace(/\?.*$|(?<=\.\w+)#[^/]*$/, '')
+  id.replace(/\?.*$|(?<=\.\w+)#[^\\/]*$/, '')
 
 const stripExtension = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, '')
 

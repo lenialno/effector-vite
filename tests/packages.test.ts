@@ -61,6 +61,7 @@ test('a query and a hash are not a part of the path', () => {
   expect(stripQuery('/app/model.ts#a')).toBe('/app/model.ts')
   expect(stripQuery('/C#/app/model.ts?v=1')).toBe('/C#/app/model.ts')
   expect(stripQuery('/app/a#b/model.ts')).toBe('/app/a#b/model.ts')
+  expect(stripQuery('C:\\a.b#c\\model.ts')).toBe('C:\\a.b#c\\model.ts')
 })
 
 test('two versions of a dependency are not the same package', () => {

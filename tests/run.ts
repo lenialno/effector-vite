@@ -7,7 +7,9 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { resolve } from 'node:path'
+/** Vite gives paths with `/` on Windows too */
+import { dirname, join } from 'node:path/posix'
 import { pathToFileURL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { rolldown } from 'rolldown'
@@ -15,6 +17,7 @@ import {
   build,
   createRunnableDevEnvironment,
   createServer,
+  normalizePath,
   parseSync,
 } from 'vite'
 import { afterAll } from 'vitest'
@@ -65,7 +68,10 @@ export type Transformed = {
 const folders: string[] = []
 
 export function createProject(files: Record<string, string>) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'effector-vite-')))
+  /** `native` gives the full name instead of `RUNNER~1` */
+  const root = normalizePath(
+    realpathSync.native(mkdtempSync(join(tmpdir(), 'effector-vite-'))),
+  )
   folders.push(root)
   for (const file in files) {
     mkdirSync(dirname(join(root, file)), { recursive: true })
@@ -74,8 +80,19 @@ export function createProject(files: Record<string, string>) {
   return root
 }
 
+/**
+ * Links folders as pnpm does. Without the type Windows makes a symlink, which
+ * needs a right that a user does not have.
+ */
+export function createLinks(root: string, links: Record<string, string>) {
+  for (const name in links) {
+    mkdirSync(dirname(join(root, name)), { recursive: true })
+    symlinkSync(join(root, links[name]), join(root, name), 'junction')
+  }
+}
+
 /** a project lies in a temporary folder, which has no node_modules */
-const modules = resolve(import.meta.dirname, '../node_modules')
+const modules = normalizePath(resolve(import.meta.dirname, '../node_modules'))
 const libraries = [
   { find: /^effector$/, replacement: join(modules, 'effector/effector.mjs') },
   {
@@ -351,9 +368,7 @@ async function library(
 async function nuxt({ files, options, layers = [], links = {} }: NuxtCase) {
   for (const name in calls) delete calls[name]
   const root = createProject(files)
-  for (const name in links) {
-    symlinkSync(join(root, links[name]), join(root, name))
-  }
+  createLinks(root, links)
   const hooks: Record<string, any> = {}
   const app: any = {
     hook: (name: string, handler: any) => (hooks[name] = handler),
@@ -392,7 +407,7 @@ async function nuxt({ files, options, layers = [], links = {} }: NuxtCase) {
       if (source.startsWith('#shared/')) {
         return { id: `${root}//${source.slice(1)}`, external: true }
       }
-      const id = join(dirname(importer), `${source}.ts`)
+      const id = join(dirname(normalizePath(importer)), `${source}.ts`)
       return id.slice(root.length + 1) in files ? { id } : null
     },
     environment: {
@@ -454,7 +469,7 @@ export const run = <Result>(
 ): Promise<Result> => tasks[task](input) as Promise<any>
 
 afterAll(() => {
-  for (const folder of folders) {
-    rmSync(folder, { recursive: true, force: true })
-  }
+  /** an antivirus on Windows may still hold a file */
+  const options = { recursive: true, force: true, maxRetries: 10 }
+  for (const folder of folders) rmSync(folder, options)
 })
