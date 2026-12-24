@@ -8,7 +8,8 @@ Closes #
 
 ## Checklist
 
+- [ ] The issue is linked above, only a typo needs none
 - [ ] There is a test that fails without the change
 - [ ] `npm run check` passes
 - [ ] README or `docs` say it if the behaviour or an option changes
-- [ ] The PR is linked to an issue, or it is a small fix that needs none
+- [ ] Commits follow [the rules](https://github.com/lenialno/effector-vite/blob/main/CONTRIBUTING.md#commits)

@@ -33,6 +33,15 @@ jobs:
       - run: npm run build
       - run: npm run lint:package
 
+      # to try a pull request in a project before a release
+      - run: npm pack --ignore-scripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: '*.tgz'
+          if-no-files-found: error
+          retention-days: 7
+
       # tools of the project need Node 22, the package itself runs on Node 20.19
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -92,10 +101,30 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
 
-  # the only required check, so the list of jobs can change without the rules of the branch
+  # a mistake in release.yml shows up only at a release, and workflows have rights that the code has not
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo "$IMAGE" -color
+        env:
+          # Dependabot does not update it
+          IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+
+  # the only required check of this file, so the list of jobs can change without the rules of the branch
   ci:
     if: always()
-    needs: [package, test, docs]
+    needs: [package, test, docs, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

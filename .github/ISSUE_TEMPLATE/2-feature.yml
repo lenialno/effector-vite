@@ -1,10 +1,10 @@
 name: Proposal
-description: A new option, a framework or a library that should work without settings
+description: A new option, a refactoring, a framework or a library that should work without settings
 labels: ['enhancement', 'needs triage']
 body:
   - type: markdown
     attributes:
-      value: Open a proposal before a large pull request, so the work is agreed before it is done.
+      value: Agree on the change here before you write the code, so that no work is lost.
   - type: textarea
     id: problem
     attributes:

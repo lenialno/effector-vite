@@ -99,11 +99,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          # skipped for a version that is on npm already
+          STAGE: ${{ needs.stage.result }}
         run: |
           flags=(--draft --verify-tag --generate-notes --title "$GITHUB_REF_NAME")
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" "${flags[@]}"
           {
-            echo "1. Approve the package on npmjs.com, Staged Packages, or with npm stage approve <id>"
-            echo "2. Publish the draft: gh release edit $GITHUB_REF_NAME --draft=false"
+            if [ "$STAGE" = "success" ]; then
+              echo "1. Approve the package on npmjs.com, Staged Packages, or with npm stage approve <id>"
+            fi
+            echo "1. Publish the draft: gh release edit $GITHUB_REF_NAME --draft=false"
           } >> "$GITHUB_STEP_SUMMARY"

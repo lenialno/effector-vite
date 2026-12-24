@@ -6,7 +6,7 @@ body:
     id: file
     attributes:
       label: Page
-      placeholder: docs/ssr.md, SvelteKit
+      placeholder: https://lenialno.github.io/effector-vite/guide/ssr
     validations:
       required: true
   - type: textarea

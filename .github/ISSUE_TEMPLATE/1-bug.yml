@@ -4,7 +4,7 @@ labels: ['bug', 'needs triage']
 body:
   - type: markdown
     attributes:
-      value: Search the [open issues](https://github.com/lenialno/effector-vite/issues) and the [limits](https://github.com/lenialno/effector-vite#limits) first. Remove tokens and private addresses from what you paste.
+      value: Search the [open issues](https://github.com/lenialno/effector-vite/issues) and the [limits](https://lenialno.github.io/effector-vite/guide/limits) first. Remove tokens and private addresses from what you paste.
   - type: input
     id: reproduction
     attributes:
