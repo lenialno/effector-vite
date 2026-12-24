@@ -3,28 +3,28 @@ import { beforeAll, expect, test } from 'vitest'
 import { run } from './run'
 import type { TransformCase, Transformed } from './run'
 
-const store = `import {createStore} from 'effector'
+const store = `import { createStore } from 'effector'
 const count = createStore(0)`
 
 const cases = {
   svelte: {
     files: {
-      'src/Counter.svelte': `<!-- <script>import {createStore} from 'effector'; createStore(1)</script> -->
+      'src/Counter.svelte': `<!-- <script>import { createStore } from 'effector'; createStore(1)</script> -->
 <svelte:head><script>createStore(2)</script></svelte:head>
 <script lang="ts" module>
 ${store}
 </script>
 
-<script lang="ts" generics="T extends {a: string}">
-import {debounce} from 'patronum'
-let {id}: {id: number} = $props()
+<script lang="ts" generics="T extends { name: string }">
+import { debounce } from 'patronum'
+let { id }: { id: number } = $props()
 const count = createStore(id)
 const later = debounce($count, 1)
 $: double = $later * 2
 </script>
 
 <p>{$count}</p>
-<style lang="scss">$a: 1px; p { b { margin: $a } }</style>
+<style lang="scss">$gap: 1px; p { b { margin: $gap } }</style>
 `,
     },
   },
@@ -36,46 +36,46 @@ $: double = $later * 2
   /** the first tag is not a script of the component in all of them */
   svelteNested: {
     files: {
-      'src/A.svelte': `<div><script src="https://example.com/widget.js"></script></div>
+      'src/Card.svelte': `<div><script src="https://example.com/widget.js"></script></div>
 <script lang="ts">\n${store} as Store<number>\n</script>
-<style lang="scss">$a: 1px; p { b { margin: $a } }</style>`,
+<style lang="scss">$gap: 1px; p { b { margin: $gap } }</style>`,
     },
   },
   svelteString: {
     files: {
-      'src/A.svelte': `{@html '<script type="application/ld+json">{}</' + 'script>'}
+      'src/Card.svelte': `{@html '<script type="application/ld+json">{}</' + 'script>'}
 <script>\n${store}\n</script>`,
     },
   },
   svelteSpaces: {
     files: {
-      'src/A.svelte': `<script context= "module">\n${store}\n</script>`,
+      'src/Card.svelte': `<script context= "module">\n${store}\n</script>`,
     },
   },
   svelteGenerics: {
     files: {
-      'src/A.svelte': `<script lang="ts" generics="T extends module">\n${store}\n</script>
+      'src/Card.svelte': `<script lang="ts" generics="T extends module">\n${store}\n</script>
 <script module>\n${store}\n</script>`,
     },
   },
   /** Pug is not markup for the parser */
   sveltePug: {
     files: {
-      'src/A.svelte': `<template lang="pug">\np(class="{a" b)\n</template>
+      'src/Card.svelte': `<template lang="pug">\np(class="{a" b)\n</template>
 <script>\n${store}\n</script>`,
     },
   },
   /** one script with TypeScript makes the whole component TypeScript */
   svelteOneLang: {
     files: {
-      'src/A.svelte': `<script module>\n${store} as Store<number>\n</script>
+      'src/Card.svelte': `<script module>\n${store} as Store<number>\n</script>
 <script lang="typescript">\nconst other = createStore<number>(0)\n</script>`,
     },
   },
   svelteFactories: {
     files: {
-      'src/A.svelte': `<script module>
-import {debounce} from 'patronum'
+      'src/Card.svelte': `<script module>
+import { debounce } from 'patronum'
 const slow = debounce(typed, 1)
 </script>
 <script>
@@ -85,10 +85,10 @@ const fast = debounce(typed, 1)
   },
   svelteHot: {
     files: {
-      'src/A.svelte': `<script module>\nimport {typed} from './model'\ntyped.watch(log)\n</script>
+      'src/Card.svelte': `<script module>\nimport { typed } from './model'\ntyped.watch(log)\n</script>
 <script>\ntyped.watch(log)\n</script>`,
     },
-    hot: true,
+    isHot: true,
   },
   svelteModule: { files: { 'src/counter.svelte.ts': store } },
   sveltePart: {
@@ -115,10 +115,10 @@ const fast = debounce(typed, 1)
   astroSource: { files: { 'src/pages/index.astro?raw': store } },
   gates: {
     files: {
-      'src/gates.ts': `import {createGate as react} from 'effector-react'
-import {createGate as solid} from 'effector-solid'
+      'src/gates.ts': `import { createGate as react } from 'effector-react'
+import { createGate as solid } from 'effector-solid'
 const Gate = react()
-const Other = solid({name: 'own'})
+const Other = solid({ name: 'own' })
 `,
     },
   },
@@ -139,23 +139,23 @@ const getSids = (name: keyof typeof cases) =>
 /** runes, `$store` and `$:` are left to Svelte */
 test('both scripts of a Svelte component', () => {
   expect(show('svelte')).toMatchInlineSnapshot(`
-    "<!-- <script>import {createStore} from 'effector'; createStore(1)</script> -->
+    "<!-- <script>import { createStore } from 'effector'; createStore(1)</script> -->
     <svelte:head><script>createStore(2)</script></svelte:head>
     <script lang="ts" module>
-    import {createStore} from 'effector'
+    import { createStore } from 'effector'
     const count = createStore(0, {name: "count", sid: "..."})
     </script>
 
-    <script lang="ts" generics="T extends {a: string}">
-    import {withFactory as _withFactory} from 'effector';import {debounce} from 'patronum'
-    let {id}: {id: number} = $props()
+    <script lang="ts" generics="T extends { name: string }">
+    import {withFactory as _withFactory} from 'effector';import { debounce } from 'patronum'
+    let { id }: { id: number } = $props()
     const count = createStore(id, {name: "count", sid: "..."})
     const later = _withFactory({sid: "...", name: "later", method: "debounce", fn: () => debounce($count, 1)})
     $: double = $later * 2
     </script>
 
     <p>{$count}</p>
-    <style lang="scss">$a: 1px; p { b { margin: $a } }</style>
+    <style lang="scss">$gap: 1px; p { b { margin: $gap } }</style>
     "
   `)
   expect(new Set(getSids('svelte')).size).toBe(3)
@@ -214,10 +214,10 @@ test('an Astro component', () => {
 
 test('gates of React and Solid', () => {
   expect(show('gates')).toMatchInlineSnapshot(`
-    "import {createGate as react} from 'effector-react'
-    import {createGate as solid} from 'effector-solid'
+    "import { createGate as react } from 'effector-react'
+    import { createGate as solid } from 'effector-solid'
     const Gate = react({and: [], or: {name: "Gate", sid: "..."}})
-    const Other = solid({and: [{name: 'own'}], or: {name: "Other", sid: "..."}})
+    const Other = solid({and: [{ name: 'own' }], or: {name: "Other", sid: "..."}})
     "
   `)
 })

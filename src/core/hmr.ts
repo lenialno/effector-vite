@@ -32,7 +32,7 @@ const isStorage = (source: string) => /^@?effector-storage(\/|$)/.test(source)
 
 /**
  * A project may have it in a file of its own, and only the name tells about it:
- * `export const persist = createPersist({keyPrefix: 'app/'})`.
+ * `export const persist = createPersist({ keyPrefix: 'app/' })`.
  */
 const isPersistName = (name: string) => /^persist(?![a-z])/.test(name)
 
@@ -74,7 +74,7 @@ function hasJsx(node: AstNode): boolean {
  *   and drops its state
  *
  * Inside of a marked call the first of these is marked as kept, so it runs in a
- * region that is never cleared: `sample({clock: getSession().closed})`.
+ * region that is never cleared: `sample({ clock: getSession().closed })`.
  */
 export function markHotCalls(
   calls: Call[],
@@ -87,7 +87,7 @@ export function markHotCalls(
   /** marked calls around the current one, the closest is the last */
   const outer: Call[] = []
   let isNeeded = false
-  /** `const persist = createPersist({keyPrefix: 'app/'})` */
+  /** `const persist = createPersist({ keyPrefix: 'app/' })` */
   const isPersistMade = (binding: Binding) => {
     if (binding.kind === 'import' || !binding.init) return false
     const node = unwrap(binding.init)
@@ -101,10 +101,10 @@ export function markHotCalls(
     }
     const callee = readCallee(call, findAutoImport)
     const isInRegion = outer.length > 0 && !kept.includes(outer.at(-1)!)
-    const isOnce = call.topLevel && !call.suspends
+    const isOnce = call.isTopLevel && !call.isSuspending
     const isOuter = isOnce && !isInRegion
     const keep = () => {
-      if (call.suspends) return
+      if (call.isSuspending) return
       kept.push(call)
       outer.push(call)
     }
@@ -115,20 +115,20 @@ export function markHotCalls(
       /** inside of a function too: a local function may be called below */
       if (isUnitCall) isNeeded = true
       else {
-        if (call.topLevel ? isInRegion : isPersist) keep()
+        if (call.isTopLevel ? isInRegion : isPersist) keep()
         continue
       }
     } else if (callee) {
       isUnitCall = UNIT_METHODS.includes(callee.method)
       const [callback] = call.node.arguments || []
       /**
-       * In a function only `domain.onCreateStore(store => {...})` with a domain
+       * In a function only `domain.onCreateStore(store => { ... })` with a domain
        * of the module, `props.onCreateEvent(data)` is not about domains.
        */
       if (
         callback &&
         DOMAIN_HOOKS.includes(callee.method) &&
-        (call.topLevel
+        (call.isTopLevel
           ? !/Literal$|^(Object|Array)/.test(unwrap(callback).type)
           : isModuleDomain(callee.object, call.scope) &&
             /Function/.test(unwrap(callback).type))
@@ -147,11 +147,11 @@ export function markHotCalls(
         const binding = findBinding(call.scope, target.name)
         if (!binding) continue
         if (binding.kind === 'import' && !isUnitModule(binding.source)) {
-          if (call.topLevel && isInRegion) keep()
+          if (call.isTopLevel && isInRegion) keep()
           continue
         }
         if (isPersistMade(binding)) {
-          if (!call.topLevel || isInRegion) keep()
+          if (!call.isTopLevel || isInRegion) keep()
           continue
         }
       }
@@ -162,7 +162,7 @@ export function markHotCalls(
   }
   if (isNeeded) for (const call of targets) call.region = 'own'
   for (const call of kept) {
-    if (isNeeded || !call.topLevel) call.region = 'kept'
+    if (isNeeded || !call.isTopLevel) call.region = 'kept'
   }
   return calls.some(({ region, hook }) => region || hook)
 }

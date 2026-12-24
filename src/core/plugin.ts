@@ -117,11 +117,11 @@ export function createPlugin(
             consumer === 'client' &&
             environment.mode === 'dev' &&
             server.hmr !== false
-          const acceptsAnyExports =
+          const isAnyExportAccepted =
             isHot && environment.plugins.some(isSimpleRefresh)
           return getTransform(this)(this, code, id, {
             isHot,
-            acceptsAnyExports,
+            isAnyExportAccepted,
           })
         },
       },

@@ -92,7 +92,7 @@ function findSvelteScripts(code: string) {
   return {
     blocks,
     /** without a script its tag may have a form that is not known here */
-    hasMarkupAbove: /[^\s\ufeff]/.test(blocks.length > 0 ? above : code),
+    isBelowMarkup: /[^\s\ufeff]/.test(blocks.length > 0 ? above : code),
   }
 }
 
@@ -120,8 +120,8 @@ async function parseSvelte(code: string): Promise<Block[]> {
 }
 
 async function readSvelte(code: string): Promise<Block[]> {
-  let { blocks, hasMarkupAbove } = findSvelteScripts(code)
-  if (hasMarkupAbove) {
+  let { blocks, isBelowMarkup } = findSvelteScripts(code)
+  if (isBelowMarkup) {
     /**
      * A script inside of an element or a string with a tag: only the parser
      * tells them from the script of the component.

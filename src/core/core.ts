@@ -46,10 +46,10 @@ export type CoreOptions = Omit<TransformOptions, 'autoImports'> & {
     | ((name: string, file: string) => AutoImport | Promise<AutoImport>)
 }
 
-type Lang = 'jsx' | 'ts' | 'tsx'
+type Language = 'jsx' | 'ts' | 'tsx'
 
 /** plain js is parsed as jsx, any other language is left alone */
-const LANGS: Record<string, Lang> = {
+const LANGUAGES: Record<string, Language> = {
   js: 'jsx',
   mjs: 'jsx',
   cjs: 'jsx',
@@ -68,9 +68,11 @@ const LANGS: Record<string, Lang> = {
 /** a name that the file does not use yet */
 function createUniqueName(code: string, name: string) {
   let result = name
-  for (let i = 1; code.includes(result); i++) result = name + i
+  for (let index = 1; code.includes(result); index++) result = name + index
   return result
 }
+
+const getExtension = (file: string) => file.slice(file.lastIndexOf('.') + 1)
 
 /** the first statement after directives, `#!` and comments */
 function findImportPlace(ast: AstNode, start = 0): number {
@@ -128,20 +130,33 @@ export type TransformContext = Context & {
   /** throws on a syntax error */
   parse(
     code: string,
-    options: { lang: Lang; astType: 'js'; preserveParens: true },
+    options: { lang: Language; astType: 'js'; preserveParens: true },
   ): any
 }
+
+const parseScript = (
+  context: TransformContext,
+  code: string,
+  lang: Language,
+): AstNode =>
+  context.parse(code, {
+    lang,
+    /** types only make the tree bigger */
+    astType: 'js',
+    /** `createStore((a, b))` must not lose its parentheses */
+    preserveParens: true,
+  })
 
 type Mode = {
   /** the module may be loaded again after an edit */
   isHot?: boolean
   /** a component file accepts its update without a look at what it exports */
-  acceptsAnyExports?: boolean
+  isAnyExportAccepted?: boolean
   /**
    * Write the automatic imports of effector, no other tool does it. The file
    * needs them even when `include` and `exclude` leave it out.
    */
-  addImports?: boolean
+  isAddingImports?: boolean
 }
 
 /**
@@ -159,7 +174,12 @@ export function createTransform({
   debugSids = false,
   transformLegacyDomainMethods = false,
 }: CoreOptions) {
-  const options = { addNames, addLoc, debugSids, transformLegacyDomainMethods }
+  const options = {
+    addNames,
+    addLoc,
+    debugSids,
+    transformLegacyDomainMethods,
+  }
   const factories = createFactories(factoryEntries)
   /**
    * A file without any of these words has nothing to change, and a search is
@@ -188,31 +208,29 @@ export function createTransform({
       id: string,
       {
         isHot = false,
-        acceptsAnyExports = false,
-        addImports = false,
+        isAnyExportAccepted = false,
+        isAddingImports = false,
       }: Mode = {},
     ) {
       const file = stripQuery(id)
       const query = new URLSearchParams(id.slice(file.length))
       /** the source as a string, quotes in it have to stay */
       if (query.has('raw')) return
-      const extension = file.slice(file.lastIndexOf('.') + 1)
+      const extension = getExtension(file)
       const readBlocks = readers[extension]
       /** a part of a component, its source is already transformed */
       if (readBlocks && query.has(extension)) return
       const isSkipped = !!isIncluded && !isIncluded(file)
-      if (isSkipped && !addImports) return
+      if (isSkipped && !isAddingImports) return
       const files = await findFactories(context, id)
       /** the import of a factory given by a path may be written in any way */
-      const wasHot = isHot && hotFiles.has(id)
-      if (
-        !wasHot &&
-        files.size === 0 &&
-        !pattern.test(code) &&
-        !(isHot && HOT_PATTERN.test(code))
-      ) {
-        return
-      }
+      const isPreviouslyHot = isHot && hotFiles.has(id)
+      const isTransformed =
+        isPreviouslyHot ||
+        files.size > 0 ||
+        pattern.test(code) ||
+        (isHot && HOT_PATTERN.test(code))
+      if (!isTransformed) return
 
       const blocks = readBlocks
         ? await readBlocks(code)
@@ -229,17 +247,15 @@ export function createTransform({
       let scope: Scope | null = null
       for (const block of blocks) {
         const { start, end, lang } = block
-        if (!LANGS[lang]) return
+        if (!LANGUAGES[lang]) return
         let ast: AstNode
         try {
           /** padding keeps the offsets of the file */
-          ast = context.parse(' '.repeat(start) + code.slice(start, end), {
-            lang: LANGS[lang],
-            /** types only make the tree bigger */
-            astType: 'js',
-            /** `createStore((a, b))` must not lose its parentheses */
-            preserveParens: true,
-          })
+          ast = parseScript(
+            context,
+            ' '.repeat(start) + code.slice(start, end),
+            LANGUAGES[lang],
+          )
         } catch {
           /** the error is reported by Vite or by the compiler of components */
           return
@@ -260,6 +276,10 @@ export function createTransform({
       const allCalls = scripts.flatMap(({ calls }) => calls)
       const imports = await readAutoImports(allCalls, file, autoImports)
       const findAutoImport = (name: string) => imports.get(name)
+      const locate = createLocator(code)
+      const pathFromRoot = (
+        isAbsolute(file) ? relative(root, file) : file
+      ).replace(/\\/g, '/')
       const sources = new Set<string>()
       for (const call of allCalls) {
         const callee = readCallee(call, findAutoImport)
@@ -269,10 +289,8 @@ export function createTransform({
       const isFactory = (source: string) => matched.has(source)
 
       const editor = createEditor(code)
-      const locate = createLocator(code)
       /** packages of a monorepo have files with the same path */
       const { name: owner, path } = findPackage(file)
-      const pathFromRoot = isAbsolute(file) ? relative(root, file) : file
       const names = {
         createNode: createUniqueName(code, '_createNode'),
         clearNode: createUniqueName(code, '_clearNode'),
@@ -302,18 +320,22 @@ export function createTransform({
          * once. The plain `<script>` of Vue does too, but after an edit of the
          * template Vue runs it again and keeps the component with old units.
          */
-        const runsOnce = !readBlocks || suffix === '?module'
+        const isRunOnce = !readBlocks || suffix === '?module'
         /**
          * `socket.on()` may be in a package of a monorepo that has no effector,
          * and an import that is not found breaks the page.
          */
-        if (isHot && runsOnce && (await resolveFile(context, 'effector', id))) {
+        if (
+          isHot &&
+          isRunOnce &&
+          (await resolveFile(context, 'effector', id))
+        ) {
           const isMarked = markHotCalls(calls, findAutoImport, isUnitModule)
-          if (isMarked || wasHot) {
+          if (isMarked || isPreviouslyHot) {
             header = createRegionCode({
               names,
               isShared:
-                acceptsAnyExports &&
+                isAnyExportAccepted &&
                 /^[jt]sx$/.test(extension) &&
                 hasSharedExports(ast, scope!, calls),
               isCalled: !isMarked,
@@ -328,7 +350,7 @@ export function createTransform({
         const locateInBlock = createLocator(code.slice(start, end))
         const factoryNames = transformCalls({
           calls,
-          file: `/${pathFromRoot.replace(/\\/g, '/')}`,
+          file: `/${pathFromRoot}`,
           scriptId: owner + path + suffix,
           path,
           locate,
@@ -351,10 +373,10 @@ export function createTransform({
           )
         }
       }
-      if (addImports) {
+      if (isAddingImports) {
         let statements = ''
         imports.forEach(({ source, imported }, name) => {
-          /** the name in `import {createStore} from '#imports'` is taken */
+          /** the name in `import { createStore } from '#imports'` is taken */
           if (!isEffectorModule(source) || findBinding(scope, name)) return
           statements += `import {${imported} as ${name}} from '${source}';`
         })

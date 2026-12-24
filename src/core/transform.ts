@@ -6,14 +6,19 @@ import type { Insertion } from './insert'
  * How a method takes its sid:
  * - `config`: in a config object at the position `index`, and a call with
  *   fewer than `required` arguments is left as is
- * - `wrap`: the arguments become `{and: args, or: {sid}}`. With `single` it is
- *   the first argument only, without an array. With `empty` a call without
- *   arguments gets a sid too. With `unnamed` there is no name, because the
+ * - `wrap`: the arguments become `{and: arguments, or: {sid}}`. With `isSingle` it is
+ *   the first argument only, without an array. With `isEmptyAllowed` a call without
+ *   arguments gets a sid too. With `isUnnamed` there is no name, because the
  *   result is a set of units
  */
 type Method =
   | { form: 'config'; index: number; required: number }
-  | { form: 'wrap'; single?: boolean; empty?: boolean; unnamed?: boolean }
+  | {
+      form: 'wrap'
+      isSingle?: boolean
+      isEmptyAllowed?: boolean
+      isUnnamed?: boolean
+    }
 
 const store: Method = { form: 'config', index: 1, required: 1 }
 const unit: Method = { form: 'config', index: 1, required: 0 }
@@ -28,15 +33,15 @@ const effectorMethods: Record<string, Method> = {
   combine: { form: 'wrap' },
   sample: { form: 'wrap' },
   guard: { form: 'wrap' },
-  split: { form: 'wrap', unnamed: true },
-  createApi: { form: 'wrap', unnamed: true },
-  attach: { form: 'wrap', single: true },
-  forward: { form: 'wrap', single: true },
-  perform: { form: 'wrap', single: true },
+  split: { form: 'wrap', isUnnamed: true },
+  createApi: { form: 'wrap', isUnnamed: true },
+  attach: { form: 'wrap', isSingle: true },
+  forward: { form: 'wrap', isSingle: true },
+  perform: { form: 'wrap', isSingle: true },
 }
 
 const gateMethods: Record<string, Method> = {
-  createGate: { form: 'wrap', empty: true },
+  createGate: { form: 'wrap', isEmptyAllowed: true },
 }
 
 const domainMethods: Record<string, Method> = {
@@ -63,7 +68,10 @@ const modules: Record<string, Record<string, Method>> = {
 }
 
 /** `constructor` and other fields of a prototype are not in the list */
-function read<T>(list: Record<string, T>, name: string): T | undefined {
+function read<Value>(
+  list: Record<string, Value>,
+  name: string,
+): Value | undefined {
   if (Object.prototype.hasOwnProperty.call(list, name)) return list[name]
 }
 
@@ -94,12 +102,12 @@ export type Call = {
   /** variable, property or assignment target the result goes to */
   name: string
   /** `await` or `yield` among the arguments */
-  suspends: boolean
+  isSuspending: boolean
   /** runs once, together with the module */
-  topLevel: boolean
+  isTopLevel: boolean
   /**
-   * Where a wrapper has to end. Without `a` the whole `a?.b().c` is skipped, so
-   * a wrapper of `a?.b()` alone would read `c` of undefined.
+   * Where a wrapper has to end. Without `user` the whole `user?.read().name` is
+   * skipped, so a wrapper of `user?.read()` alone would read `name` of undefined.
    */
   end: number
   /** the one to run in, `own` is cleared by a hot update, see hmr.ts */
@@ -111,19 +119,19 @@ export type Call = {
 const FUNCTION = /^(Arrow)?Function(Declaration|Expression)$/
 
 /** name of a variable or of a property, empty for a pattern or `[key]` */
-function readName(node: AstNode, computed: boolean): string {
+function readName(node: AstNode, isComputed: boolean): string {
   if (node.type === 'MemberExpression') {
     return readName(node.property, node.computed)
   }
-  if (computed) return ''
+  if (isComputed) return ''
   if (node.type === 'Identifier') return node.name
   return typeof node.value === 'string' ? node.value : ''
 }
 
 /** looks for the closest target within the statement */
 function findName(parents: AstNode[]) {
-  for (let i = parents.length - 1; i >= 0; i--) {
-    const node = parents[i]
+  for (let index = parents.length - 1; index >= 0; index--) {
+    const node = parents[index]
     switch (node.type) {
       case 'AssignmentExpression':
         return readName(node.left, false)
@@ -167,8 +175,8 @@ export function collectCalls(ast: AstNode, scope: Scope) {
           node,
           scope,
           name: findName(parents),
-          suspends: false,
-          topLevel: !parents.some(
+          isSuspending: false,
+          isTopLevel: !parents.some(
             ({ type }) => FUNCTION.test(type) || type.startsWith('Class'),
           ),
           end: (chain || node).end,
@@ -179,13 +187,13 @@ export function collectCalls(ast: AstNode, scope: Scope) {
       }
       case 'AwaitExpression':
       case 'YieldExpression':
-        for (let i = parents.length - 1; i >= 0; i--) {
-          if (FUNCTION.test(parents[i].type)) break
-          const call = calls.get(parents[i])
-          if (call) call.suspends = true
+        for (let index = parents.length - 1; index >= 0; index--) {
+          if (FUNCTION.test(parents[index].type)) break
+          const call = calls.get(parents[index])
+          if (call) call.isSuspending = true
           /** `load?.().on(await a, b)` has it next to the call */
-          for (const call of chains.get(parents[i]) || []) {
-            call.suspends = true
+          for (const call of chains.get(parents[index]) || []) {
+            call.isSuspending = true
             call.end = call.node.end
           }
         }
@@ -252,7 +260,7 @@ function isDomain(
   node: AstNode,
   scope: Scope,
   findAutoImport: FindAutoImport,
-  /** `var a = b, b = a` must not hang the build */
+  /** `var first = second, second = first` must not hang the build */
   depth = 0,
 ): boolean {
   const value = unwrap(node)
@@ -308,10 +316,14 @@ export function createEditor(code: string) {
   return {
     wrap,
     /** puts a call of `name` around the expression */
-    wrapCall({ node: { start }, end }: Call, name: string, args: string) {
+    wrapCall(
+      { node: { start }, end }: Call,
+      name: string,
+      leadingArguments: string,
+    ) {
       /** `return(debounce)(x)` must not become `return_withFactory(...)` */
       const gap = /[\w$]/.test(code.charAt(start - 1)) ? ' ' : ''
-      wrap(start, end, `${gap}${name}(${args}`, ')')
+      wrap(start, end, `${gap}${name}(${leadingArguments}`, ')')
     },
     after(at: number, text: string) {
       closing.push({ at, text })
@@ -324,7 +336,7 @@ export function createEditor(code: string) {
       closing
         .reverse()
         .concat(opening)
-        .sort((a, b) => a.at - b.at),
+        .sort((left, right) => left.at - right.at),
   }
 }
 
@@ -444,14 +456,18 @@ export function transformCalls({
             `method: ${JSON.stringify(callee.method)}, `
           : ''
       const config = `{${sid}, ${info}fn: `
-      if (call.suspends) {
+      if (call.isSuspending) {
         /**
          * `() => factory(await value)` is a syntax error, so the arguments are
          * computed first: `((...args) => () => factory(...args))(await value)`.
          */
-        const args = `...${withFactory}Args`
-        editor.wrapCall(call, withFactory, `${config}((${args}) => () => `)
-        editor.after((node.callee || node.tag).end, `(${args}))`)
+        const forwardedArguments = `...${withFactory}Args`
+        editor.wrapCall(
+          call,
+          withFactory,
+          `${config}((${forwardedArguments}) => () => `,
+        )
+        editor.after((node.callee || node.tag).end, `(${forwardedArguments}))`)
       } else {
         editor.wrapCall(call, withFactory, `${config}() => `)
       }
@@ -459,8 +475,8 @@ export function transformCalls({
       continue
     }
 
-    const args: AstNode[] | undefined = node.arguments
-    if (!args) continue
+    const callArguments: AstNode[] | undefined = node.arguments
+    if (!callArguments) continue
     const method =
       callee.from === 'module'
         ? read(read(modules, callee.source) || {}, callee.method)
@@ -474,17 +490,17 @@ export function transformCalls({
       continue
     }
 
-    const name = method.form === 'wrap' && method.unnamed ? '' : call.name
+    const name = method.form === 'wrap' && method.isUnnamed ? '' : call.name
     const { sid, loc } = createMeta(name)
     const config =
       loc +
       (name && options.addNames ? `name: ${JSON.stringify(name)}, ` : '') +
       `${sid}}`
-    const last = args[args.length - 1]
+    const last = callArguments[callArguments.length - 1]
 
     if (method.form === 'config') {
-      if (args.length < method.required) continue
-      const userConfig = args[method.index]
+      if (callArguments.length < method.required) continue
+      const userConfig = callArguments[method.index]
       if (!last) {
         editor.after(node.end - 1, `{${config}`)
       } else if (!userConfig) {
@@ -493,11 +509,22 @@ export function transformCalls({
         editor.wrap(userConfig.start, userConfig.end, '{and: ', `, ${config}`)
       }
     } else if (!last) {
-      if (method.empty) editor.after(node.end - 1, `{and: [], or: {${config}}`)
-    } else if (!method.single) {
-      editor.wrap(args[0].start, last.end, '{and: [', `], or: {${config}}`)
-    } else if (args[0].type !== 'SpreadElement') {
-      editor.wrap(args[0].start, args[0].end, '{and: ', `, or: {${config}}`)
+      if (method.isEmptyAllowed)
+        editor.after(node.end - 1, `{and: [], or: {${config}}`)
+    } else if (!method.isSingle) {
+      editor.wrap(
+        callArguments[0].start,
+        last.end,
+        '{and: [',
+        `], or: {${config}}`,
+      )
+    } else if (callArguments[0].type !== 'SpreadElement') {
+      editor.wrap(
+        callArguments[0].start,
+        callArguments[0].end,
+        '{and: ',
+        `, or: {${config}}`,
+      )
     }
   }
   return factoryNames

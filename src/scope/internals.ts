@@ -2,7 +2,7 @@ import { fork } from 'effector'
 import type { Scope } from 'effector'
 
 /** the parts of the scope and of its references that are in use here */
-export type Ref = {
+export type Reference = {
   current: any
   meta?: {
     id: string
@@ -12,15 +12,18 @@ export type Ref = {
     derived?: boolean
     serialize?: 'ignore' | { read(value: any): any }
     /** the reference outside of a scope, it knows how to compute the value */
-    stateRef?: SourceRef
+    stateRef?: SourceReference
   }
 }
-export type SourceRef = { id: string; before?: { from?: SourceRef }[] }
+export type SourceReference = {
+  id: string
+  before?: { from?: SourceReference }[]
+}
 export type Internals = {
   handlers: unknown
   /** references that were read, by id */
-  reg: Record<string, Ref>
-  /** initial values, `idMap` is for `fork({values: [[$store, value]]})` */
+  reg: Record<string, Reference>
+  /** initial values, `idMap` is for `fork({ values: [[$store, value]] })` */
   values: { sidMap: Record<string, unknown>; idMap: Record<string, unknown> }
   sidIdMap: Record<string, string>
   /** values in `sidMap` are the result of `serialize` */

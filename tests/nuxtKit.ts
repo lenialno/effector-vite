@@ -7,8 +7,8 @@ export const calls: Record<string, any[]> = ((globalThis as any).kitCalls ||=
 
 const remember =
   (name: string) =>
-  (...args: any[]) => {
-    ;(calls[name] ||= []).push(args[0])
+  (...parameters: any[]) => {
+    ;(calls[name] ||= []).push(parameters[0])
   }
 
 export const addImports = remember('addImports')

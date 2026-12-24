@@ -12,8 +12,9 @@ export type TransformOptions = {
   exclude?: FilePattern
   /**
    * Modules that export functions creating units: names of packages and paths
-   * from the root of the project, like `./src/shared/createCounter`. Units of
-   * each call get their own sid. These are in the list already: `patronum`,
+   * from the root of the project, like `./src/shared/createCounter`. Each
+   * place of a call gets its own sids, and calls in a loop share them.
+   * These are in the list already: `patronum`,
    * `@farfetched/core`, `@withease/factories`, `effector-action`,
    * `@effector/router`, `@effector-reform/core` and `@effector/reflect`.
    */
@@ -30,7 +31,8 @@ export type TransformOptions = {
    */
   autoImports?: boolean | readonly string[]
   /**
-   * Add names of variables to units. Turn it off to hide them in production.
+   * Add names of variables to units. To hide them in production, turn it off
+   * and leave `addLoc` and `debugSids` off too.
    * `persist` of effector-storage takes its key from the name of a store.
    *
    * @default true

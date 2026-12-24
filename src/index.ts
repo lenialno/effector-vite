@@ -11,7 +11,7 @@ export type { EffectorPluginOptions }
  *
  * @example
  * export default defineConfig({
- *   plugins: [effector({factories: ['./src/shared/createCounter']}), react()],
+ *   plugins: [effector({ factories: ['./src/shared/createCounter'] }), react()],
  * })
  */
 function effector(options: EffectorPluginOptions = {}): Plugin[] {

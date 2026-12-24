@@ -1,5 +1,5 @@
 import type { Scope, fork, launch } from 'effector'
-import type { Internals, Ref, SourceRef } from './internals'
+import type { Internals, Reference, SourceReference } from './internals'
 import { fromServer } from './values'
 import type { ServerValues } from './values'
 
@@ -52,7 +52,7 @@ const protect = (scope: Scope): Scope =>
   Object.setPrototypeOf(scope, Object.create(Object.prototype))
 
 /**
- * `hydrate(scope, {values})` does not suit: it throws for `fork()` without a
+ * `hydrate(scope, { values })` does not suit: it throws for `fork()` without a
  * domain, and it runs `sample` and `on` that have these stores as a clock, as
  * if the user had changed them. So the values are written into the scope the
  * way @effector/next does it.
@@ -67,7 +67,7 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
   Object.assign(initial.sidMap, values)
   internals.fromSerialize = true
   for (const sid in values) {
-    /** the user may have set another value: `fork({values: [[$a, 1]]})` */
+    /** the user may have set another value: `fork({ values: [[$store, 1]] })` */
     const id = sidIdMap[sid]
     if (!id || id in reg) continue
     delete initial.idMap[id]
@@ -76,36 +76,36 @@ function mergeValues(target: Scope, values: Record<string, unknown>) {
 
   const changed = new Set<string>()
   for (const id in reg) {
-    const ref = reg[id]
-    const { sid, serialize } = ref.meta || {}
+    const reference = reg[id]
+    const { sid, serialize } = reference.meta || {}
     if (!sid || !own.call(values, sid)) continue
     const value =
       typeof serialize === 'object' ? serialize.read(values[sid]) : values[sid]
-    if (value === ref.current) continue
-    ref.current = value
+    if (value === reference.current) continue
+    reference.current = value
     changed.add(id)
   }
 
   /** a derived store of a changed one is computed again on the next read */
   const checked = new Map<string, boolean>()
-  function isStale(ref: SourceRef): boolean {
-    let result = checked.get(ref.id)
-    if (result === undefined) {
-      result = changed.has(ref.id)
-      checked.set(ref.id, result)
-      for (const { from } of ref.before || []) {
-        if (from && isStale(from)) result = true
+  function isStale(reference: SourceReference): boolean {
+    let isChanged = checked.get(reference.id)
+    if (isChanged === undefined) {
+      isChanged = changed.has(reference.id)
+      checked.set(reference.id, isChanged)
+      for (const { from } of reference.before || []) {
+        if (from && isStale(from)) isChanged = true
       }
-      checked.set(ref.id, result)
+      checked.set(reference.id, isChanged)
     }
-    return result
+    return isChanged
   }
-  const stale: Ref[] = []
+  const stale: Reference[] = []
   for (const id in reg) {
-    const ref = reg[id]
-    const source = ref.meta?.stateRef
+    const reference = reg[id]
+    const source = reference.meta?.stateRef
     if (!source || !isStale(source)) continue
-    stale.push(ref)
+    stale.push(reference)
   }
   checked.forEach((isChanged, id) => {
     if (isChanged && !changed.has(id)) delete reg[id]

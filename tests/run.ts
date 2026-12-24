@@ -37,11 +37,11 @@ export type TransformCase = Project & {
   /** alias of Vite, a value is a path from the root */
   alias?: Record<string, string>
   /** `server.hmr` of Vite */
-  hot?: boolean
+  isHot?: boolean
   /** names of other plugins in the config */
   plugins?: string[]
   /** a package of a monorepo with pnpm may have no effector */
-  hasEffector?: boolean
+  isEffectorInstalled?: boolean
 }
 
 export type LibraryCase = Project & {
@@ -62,11 +62,11 @@ export type Transformed = {
   warnings: string[]
 }
 
-const dirs: string[] = []
+const folders: string[] = []
 
-function createProject(files: Record<string, string>) {
+export function createProject(files: Record<string, string>) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'effector-vite-')))
-  dirs.push(root)
+  folders.push(root)
   for (const file in files) {
     mkdirSync(dirname(join(root, file)), { recursive: true })
     writeFileSync(join(root, file), files[file])
@@ -124,9 +124,9 @@ async function transform({
   options,
   id = Object.keys(files)[0],
   alias = {},
-  hot = false,
+  isHot = false,
   plugins = [],
-  hasEffector = true,
+  isEffectorInstalled = true,
 }: TransformCase): Promise<Transformed> {
   const root = createProject(files)
   const warnings: string[] = []
@@ -149,7 +149,10 @@ async function transform({
   const server = await createServer({
     ...config,
     resolve: {
-      alias: [...(hasEffector ? libraries : []), ...readAlias(root, alias)],
+      alias: [
+        ...(isEffectorInstalled ? libraries : []),
+        ...readAlias(root, alias),
+      ],
     },
     customLogger: {
       info() {},
@@ -162,7 +165,7 @@ async function transform({
     },
     appType: 'custom',
     optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, ws: false, hmr: hot ? {} : false },
+    server: { middlewareMode: true, ws: false, hmr: isHot ? {} : false },
   })
   /** libraries are not installed, and Vite fails after the plugin */
   const error = await server.environments.client.pluginContainer
@@ -177,8 +180,8 @@ async function transform({
 async function ssr({ files, options }: Project) {
   const root = createProject({ 'package.json': '{"type": "module"}', ...files })
   const config = createConfig(root, [vue(), effector(options)])
-  const output = (dir: string, input: string) => ({
-    outDir: dir,
+  const output = (folder: string, input: string) => ({
+    outDir: folder,
     minify: false,
     rolldownOptions: {
       input: join(root, input),
@@ -194,20 +197,20 @@ async function ssr({ files, options }: Project) {
       build: { ...output('dist/server', 'server.ts'), ssr: true },
     }),
   ])
-  const load = (dir: string) =>
-    import(pathToFileURL(join(root, dir, 'index.js')).href)
+  const load = (folder: string) =>
+    import(pathToFileURL(join(root, folder, 'index.js')).href)
   const client = await load('dist/client')
   const server = await load('dist/server')
   const { html, values } = await server.render()
-  const dev = await createServer({
+  const devServer = await createServer({
     ...config,
     appType: 'custom',
     ssr: { noExternal: true },
     optimizeDeps: { noDiscovery: true, include: [] },
     server: { middlewareMode: true, ws: false },
   })
-  const { sids } = await dev.ssrLoadModule('/server.ts')
-  await dev.close()
+  const { sids } = await devServer.ssrLoadModule('/server.ts')
+  await devServer.close()
   return {
     html,
     values,
@@ -290,7 +293,7 @@ async function library(
   task: 'vite' | 'rolldown',
 ) {
   const project = createProject(files)
-  const roots = packages.map(dir => join(project, dir))
+  const roots = packages.map(folder => join(project, folder))
   const external = [/^effector/, /^vue/, 'patronum']
   if (task === 'vite') {
     const plugin = effector(options)
@@ -407,15 +410,17 @@ async function nuxt({ files, options, layers = [], links = {} }: NuxtCase) {
   const result: Record<string, any> = {}
   for (const file in files) {
     /** bundlers work with real paths */
-    const args = [files[file], join(root, file)]
+    const parameters = [files[file], join(root, file)]
     result[file] = {
-      vite: (await vitePlugin.transform.handler.apply(context, args))?.code,
-      nitro: (await nitroPlugin.transform.apply(context, args))?.code,
+      vite: (await vitePlugin.transform.handler.apply(context, parameters))
+        ?.code,
+      nitro: (await nitroPlugin.transform.apply(context, parameters))?.code,
     }
     /** Rollup gives such paths on Windows */
-    args[1] = args[1].replace(/\//g, '\\')
-    result[file].windows = (await nitroPlugin.transform.apply(context, args))
-      ?.code
+    parameters[1] = parameters[1].replace(/\//g, '\\')
+    result[file].windows = (
+      await nitroPlugin.transform.apply(context, parameters)
+    )?.code
   }
   return {
     result,
@@ -432,7 +437,9 @@ const tasks = {
   async transform(cases: Record<string, TransformCase>) {
     const names = Object.keys(cases)
     const results = await Promise.all(names.map(name => transform(cases[name])))
-    return Object.fromEntries(names.map((name, i) => [name, results[i]]))
+    return Object.fromEntries(
+      names.map((name, index) => [name, results[index]]),
+    )
   },
   ssr,
   hmr,
@@ -447,5 +454,7 @@ export const run = <Result>(
 ): Promise<Result> => tasks[task](input) as Promise<any>
 
 afterAll(() => {
-  for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
+  for (const folder of folders) {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })

@@ -24,18 +24,29 @@ import { installScope } from '../src/vike/vue/installScope'
 import { fromServer, toClient } from '../src/scope/values'
 
 const set = createEvent<number>()
-const $a = createStore(0, { sid: 'a' }).on(set, (_, value) => value)
-const $b = createStore(0, { sid: 'b' }).on(set, (_, value) => value)
-const $sum = combine($a, $b, (a, b) => a + b)
+const $first = createStore(0, { sid: 'first' }).on(set, (_, value) => value)
+const $second = createStore(0, { sid: 'second' }).on(set, (_, value) => value)
+const $sum = combine($first, $second, (first, second) => first + second)
 const $text = $sum.map(sum => `sum ${sum}`)
 const $changes = createStore(0, { sid: 'changes' })
-sample({ clock: $a, source: $changes, fn: x => x + 1, target: $changes })
-const date = { write: (x: Date) => +x, read: (x: number) => new Date(x) }
-const $date = createStore(new Date(0), { sid: 'date', serialize: date })
+sample({
+  clock: $first,
+  source: $changes,
+  fn: count => count + 1,
+  target: $changes,
+})
+const serializeDate = {
+  write: (date: Date) => +date,
+  read: (time: number) => new Date(time),
+}
+const $date = createStore(new Date(0), {
+  sid: 'date',
+  serialize: serializeDate,
+})
 const $local = createStore('local', { sid: 'local', serialize: 'ignore' })
 const setLocal = createEvent<string>()
 $local.on(setLocal, (_, value) => value)
-const fx = createEffect(() => 'real')
+const requestFx = createEffect(() => 'real')
 
 let client: typeof import('../src/vike/clientScope')
 
@@ -49,50 +60,58 @@ afterEach(() => {
 })
 
 test('the browser has one scope and takes new values into it', async () => {
-  const scope = client.getClientScope({ values: { a: 1 } })
+  const scope = client.getClientScope({ values: { first: 1 } })
   expect(scope.getState($text)).toBe('sum 1')
   expect(scope.getState($local)).toBe('local')
   await allSettled(set, { scope, params: 5 })
 
   const next = client.getClientScope({
-    values: { a: 7, date: 1000, local: 'server', unknown: 1 },
+    values: { first: 7, date: 1000, local: 'server', unknown: 1 },
   })
 
   expect(next).toBe(scope)
-  expect(scope.getState($a)).toBe(7)
+  expect(scope.getState($first)).toBe(7)
   /** the server did not send it, so it is a state of the browser */
-  expect(scope.getState($b)).toBe(5)
+  expect(scope.getState($second)).toBe(5)
   expect(scope.getState($text)).toBe('sum 12')
   /** it was not read before */
   expect(scope.getState($date)).toEqual(new Date(1000))
   /** `sample` reacts to changes of the user and not to a navigation */
   expect(scope.getState($changes)).toBe(1)
-  expect(serialize(scope)).toMatchObject({ a: 7, b: 5 })
+  expect(serialize(scope)).toMatchObject({ first: 7, second: 5 })
 })
 
 test('values of one answer are taken once', async () => {
-  const data = { values: { a: 1 } }
+  const data = { values: { first: 1 } }
   const scope = client.getClientScope(data)
   await allSettled(set, { scope, params: 5 })
 
   client.getClientScope(data)
   client.getClientScope()
 
-  expect(scope.getState($a)).toBe(5)
+  expect(scope.getState($first)).toBe(5)
 })
 
 /** the project replaces handlers in the browser, in tests for example */
 test('the first scope of the user is the scope of the tab', async () => {
-  const provided = fork({ values: [[$b, 4]], handlers: [[fx, () => 'mock']] })
-  provided.getState($a)
+  const provided = fork({
+    values: [[$second, 4]],
+    handlers: [[requestFx, () => 'mock']],
+  })
+  provided.getState($first)
 
-  const scope = client.getClientScope({ values: { a: 1, b: 2 } }, provided)
+  const scope = client.getClientScope(
+    { values: { first: 1, second: 2 } },
+    provided,
+  )
   client.getClientScope({ values: { date: 1000 } }, fork())
 
   expect(scope).toBe(provided)
   expect(scope.getState($text)).toBe('sum 3')
   expect(scope.getState($date)).toEqual(new Date(1000))
-  expect(await allSettled(fx, { scope })).toMatchObject({ value: 'mock' })
+  expect(await allSettled(requestFx, { scope })).toMatchObject({
+    value: 'mock',
+  })
 })
 
 test('a store that was read takes a value through serialize.read', () => {
@@ -105,14 +124,14 @@ test('a store that was read takes a value through serialize.read', () => {
 })
 
 test('components are notified after the render', () => {
-  const scope = client.getClientScope({ values: { a: 1 } })
+  const scope = client.getClientScope({ values: { first: 1 } })
   const seen: unknown[] = []
   /** a component reads a store and then watches it */
-  for (const unit of [$a, $b, $text] as Store<any>[]) {
+  for (const unit of [$first, $second, $text] as Store<any>[]) {
     scope.getState(unit)
     createWatch({ unit, scope, fn: value => seen.push(value) })
   }
-  client.getClientScope({ values: { a: 7 } })
+  client.getClientScope({ values: { first: 7 } })
   expect(seen).toEqual([])
 
   client.notifyComponents()
@@ -225,7 +244,7 @@ test('a value that cannot be sent is left out with a message', () => {
   cycle.self = cycle
   const values = send({
     before: new Error('before'),
-    fn: { error: new Error('dropped'), onClick() {} },
+    handler: { error: new Error('dropped'), onClick() {} },
     symbol: Symbol('a'),
     cycle,
     date: new Date('x'),
@@ -235,7 +254,7 @@ test('a value that cannot be sent is left out with a message', () => {
   expect(Object.keys(values)).toEqual(['before', 'after'])
   expect(values.before).toBeInstanceOf(Error)
   expect(log.mock.calls.map(([message]) => message)).toEqual([
-    expect.stringContaining('"fn" is not sent to the browser'),
+    expect.stringContaining('"handler" is not sent to the browser'),
     expect.stringContaining('a symbol'),
     expect.stringContaining('a cycle'),
     expect.stringContaining('an invalid Date'),
@@ -289,8 +308,8 @@ test('every request has a scope of its own', async () => {
   onCreatePageContext(second)
   await allSettled(set, { scope: first.effectorScope, params: 5 })
 
-  expect(first._effectorValues.values).toMatchObject({ a: 5 })
-  expect(second.effectorScope.getState($a)).toBe(0)
+  expect(first._effectorValues.values).toMatchObject({ first: 5 })
+  expect(second.effectorScope.getState($first)).toBe(0)
   expect(second.effectorScope).toBe(second.effectorScope)
 })
 
@@ -336,11 +355,11 @@ test('a copy of pageContext gets a copy of the scope', async () => {
   ) as any
 
   expect(copy.effectorScope).not.toBe(pageContext.effectorScope)
-  expect(copy.effectorScope.getState($a)).toBe(5)
+  expect(copy.effectorScope.getState($first)).toBe(5)
 })
 
 test('the copy has handlers and values that are not sent', async () => {
-  const effectorScope = fork({ handlers: [[fx, () => 'mock']] })
+  const effectorScope = fork({ handlers: [[requestFx, () => 'mock']] })
   await allSettled(setLocal, { scope: effectorScope, params: 'secret' })
   const pageContext: any = { effectorScope }
   onCreatePageContext(pageContext)
@@ -354,15 +373,17 @@ test('the copy has handlers and values that are not sent', async () => {
   expect(copy._effectorValues.values).not.toHaveProperty('local')
   expect(scope.getState($local)).toBe('secret')
   expect(copy._effectorValues.values).not.toHaveProperty('local')
-  expect(await allSettled(fx, { scope })).toMatchObject({ value: 'mock' })
+  expect(await allSettled(requestFx, { scope })).toMatchObject({
+    value: 'mock',
+  })
 })
 
 /** pages of locales are prerendered at the same time */
 test.each([false, true])(
   'copies do not share values, getScope: %s',
-  async hook => {
+  async isHookUsed => {
     const pageContext: any = {}
-    if (hook) {
+    if (isHookUsed) {
       const scope = getScope(asProxy(pageContext))
       await allSettled(setLocal, { scope, params: 'from the hook' })
     }
@@ -370,21 +391,21 @@ test.each([false, true])(
     const [first, second] = [copyOf(pageContext), copyOf(pageContext)]
     await allSettled(set, { scope: first.effectorScope, params: 5 })
 
-    expect(second.effectorScope.getState($a)).toBe(0)
+    expect(second.effectorScope.getState($first)).toBe(0)
     expect(second.effectorScope.getState($local)).toBe(
-      hook ? 'from the hook' : 'local',
+      isHookUsed ? 'from the hook' : 'local',
     )
   },
 )
 
 test('every copy may have a scope of the user', () => {
-  const pageContext: any = { effectorScope: fork({ values: [[$a, 1]] }) }
+  const pageContext: any = { effectorScope: fork({ values: [[$first, 1]] }) }
   onCreatePageContext(asProxy(pageContext))
   const copies = [2, 3, 4].map(() => copyOf(pageContext))
-  asProxy(copies[0]).effectorScope = fork({ values: [[$a, 2]] })
-  asProxy(copies[1]).effectorScope = fork({ values: [[$a, 3]] })
+  asProxy(copies[0]).effectorScope = fork({ values: [[$first, 2]] })
+  asProxy(copies[1]).effectorScope = fork({ values: [[$first, 3]] })
 
-  const read = () => copies.map(copy => copy.effectorScope.getState($a))
+  const read = () => copies.map(copy => copy.effectorScope.getState($first))
   expect(read()).toEqual([2, 3, 1])
   expect(() => (asProxy(copies[0]).effectorScope = fork())).toThrow('in use')
   expect(read()).toEqual([2, 3, 1])
@@ -394,8 +415,8 @@ test('every copy may have a scope of the user', () => {
 test('a copy has the values that were given to fork', () => {
   const $noSid = createStore('none', { serialize: 'ignore' })
   const list = {
-    write: (x: Map<string, number>) => Object.fromEntries(x),
-    read: (x: Record<string, number>) => new Map(Object.entries(x)),
+    write: (map: Map<string, number>) => Object.fromEntries(map),
+    read: (record: Record<string, number>) => new Map(Object.entries(record)),
   }
   const $map = createStore(new Map<string, number>(), {
     sid: 'map',
@@ -405,7 +426,7 @@ test('a copy has the values that were given to fork', () => {
     [$local, 'secret'],
     [$noSid, 'value'],
     [$map, new Map([['key', 1]])],
-    [$a, 4],
+    [$first, 4],
   ]
   const pageContext: any = { effectorScope: fork({ values }) }
   onCreatePageContext(asProxy(pageContext))
@@ -422,17 +443,17 @@ test('a copy has the values that were given to fork', () => {
 })
 
 test('a call that is still running is not pending in a copy', async () => {
-  const fx = createEffect(() => new Promise<void>(done => setTimeout(done)))
+  const waitFx = createEffect(() => new Promise<void>(done => setTimeout(done)))
   const pageContext: any = {}
   const scope = getScope(asProxy(pageContext))
-  const call = allSettled(fx, { scope })
+  const call = allSettled(waitFx, { scope })
   const copy = copyOf(pageContext).effectorScope
 
-  expect(scope.getState(fx.pending)).toBe(true)
-  expect(copy.getState(fx.pending)).toBe(false)
+  expect(scope.getState(waitFx.pending)).toBe(true)
+  expect(copy.getState(waitFx.pending)).toBe(false)
   await call
-  await allSettled(fx, { scope: copy })
-  expect(copy.getState(fx.inFlight)).toBe(0)
+  await allSettled(waitFx, { scope: copy })
+  expect(copy.getState(waitFx.inFlight)).toBe(0)
 })
 
 test('a changed store of a copy goes through serialize.write', async () => {
@@ -455,10 +476,10 @@ test('useUnit reads the scope in the head of React', async () => {
     await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')
   const { useUnit } = await import('effector-react')
-  const Meta = () => createElement('meta', { name: String(useUnit($a)) })
+  const Meta = () => createElement('meta', { name: String(useUnit($first)) })
   const Page = createContext('')
   const WithPage = () =>
-    createElement('meta', { name: `${useContext(Page)}${useUnit($a)}` })
+    createElement('meta', { name: `${useContext(Page)}${useUnit($first)}` })
   /** `<Head>` with two children */
   const list = [
     createElement(Meta, { key: 1 }),
@@ -510,9 +531,9 @@ test('the app of Vue gets the scope once', () => {
 test('in the browser the scope takes values that come after the hook', () => {
   const pageContext: any = { isClientSide: true }
   onCreatePageContext(pageContext)
-  pageContext._effectorValues = { values: { a: 3 } }
+  pageContext._effectorValues = { values: { first: 3 } }
 
-  expect(pageContext.effectorScope.getState($a)).toBe(3)
+  expect(pageContext.effectorScope.getState($first)).toBe(3)
 })
 
 test.each([react, vue, solid])('files of $name are exported', config => {

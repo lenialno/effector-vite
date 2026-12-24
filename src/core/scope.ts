@@ -38,7 +38,7 @@ const LOCAL: Binding = { kind: 'local' }
 const isNode = (value: any): value is AstNode =>
   value && typeof value === 'object' && typeof value.type === 'string'
 
-/** adds every name of a binding pattern: `a`, `{b: c}`, `[d = 1]`, `...e` */
+/** adds every name of a binding pattern: `a`, `{ b: c }`, `[d = 1]`, `...e` */
 function declarePattern(scope: Scope, pattern: AstNode | null) {
   if (!pattern) return
   switch (pattern.type) {
@@ -46,8 +46,11 @@ function declarePattern(scope: Scope, pattern: AstNode | null) {
       scope.names.set(pattern.name, LOCAL)
       break
     case 'ObjectPattern':
-      pattern.properties.forEach((prop: AstNode) =>
-        declarePattern(scope, prop.type === 'Property' ? prop.value : prop),
+      pattern.properties.forEach((property: AstNode) =>
+        declarePattern(
+          scope,
+          property.type === 'Property' ? property.value : property,
+        ),
       )
       break
     case 'ArrayPattern':
@@ -71,7 +74,7 @@ function declareImport(scope: Scope, node: AstNode) {
     let imported = '*'
     if (specifier.type === 'ImportDefaultSpecifier') imported = 'default'
     if (specifier.type === 'ImportSpecifier') {
-      /** `import {'string name' as local}` keeps the name in `value` */
+      /** `import { 'string name' as local }` keeps the name in `value` */
       imported = specifier.imported.name || specifier.imported.value
     }
     scope.names.set(specifier.local.name, {
@@ -109,7 +112,9 @@ function enterScope(node: AstNode, scope: Scope): Scope {
           node.id,
         )
       }
-      node.params.forEach((param: AstNode) => declarePattern(inner, param))
+      node.params.forEach((parameter: AstNode) =>
+        declarePattern(inner, parameter),
+      )
       return inner
     }
     case 'ClassDeclaration':

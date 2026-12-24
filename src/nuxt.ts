@@ -77,11 +77,11 @@ const AUTO_IMPORTS: Record<string, string[]> = {
 const runtime = fileURLToPath(new URL('./nuxt/runtime.js', import.meta.url))
 
 const SERVER_PLUGIN = `
-import {fork, serialize} from 'effector'
-import {EffectorScopePlugin} from 'effector-vue/composition'
-import {defineNuxtPlugin} from '#app'
-import {toClient} from ${toPath(runtime)}
-import {stringify} from 'devalue'
+import { fork, serialize } from 'effector'
+import { EffectorScopePlugin } from 'effector-vue/composition'
+import { defineNuxtPlugin } from '#app'
+import { toClient } from ${toPath(runtime)}
+import { stringify } from 'devalue'
 
 export default defineNuxtPlugin({
   name: 'effector',
@@ -89,7 +89,7 @@ export default defineNuxtPlugin({
   enforce: 'pre',
   setup(nuxtApp) {
     const scope = fork()
-    nuxtApp.vueApp.use(EffectorScopePlugin({scope}))
+    nuxtApp.vueApp.use(EffectorScopePlugin({ scope }))
     // the page is ready, and the payload is not written yet
     nuxtApp.hook('app:rendered', () => {
       // Nuxt answers 500 when it cannot write a value, an Error for example
@@ -105,25 +105,25 @@ export default defineNuxtPlugin({
       // payload when a link leads to it
       nuxtApp.payload.data.$effector = toClient(serialize(scope), canSend)
     })
-    return {provide: {effectorScope: scope}}
+    return { provide: { effectorScope: scope } }
   },
 })
 `
 
 const CLIENT_PLUGIN = `
-import {fork, launch} from 'effector'
-import {EffectorScopePlugin} from 'effector-vue/composition'
-import {defineNuxtPlugin} from '#app'
-import {createClientScope} from ${toPath(runtime)}
+import { fork, launch } from 'effector'
+import { EffectorScopePlugin } from 'effector-vue/composition'
+import { defineNuxtPlugin } from '#app'
+import { createClientScope } from ${toPath(runtime)}
 
-const {getClientScope, notifyComponents} = createClientScope({fork, launch})
+const { getClientScope, notifyComponents } = createClientScope({ fork, launch })
 
 export default defineNuxtPlugin({
   name: 'effector',
   enforce: 'pre',
   setup(nuxtApp) {
     const scope = getClientScope(nuxtApp.payload.data.$effector)
-    nuxtApp.vueApp.use(EffectorScopePlugin({scope}))
+    nuxtApp.vueApp.use(EffectorScopePlugin({ scope }))
     // the next plugin puts the values of every navigation there
     const payloads = new WeakMap()
     nuxtApp._effectorPayloads = payloads
@@ -145,7 +145,7 @@ export default defineNuxtPlugin({
       // before that the page that is left would show the data of the next one
       nuxtApp.hook('page:loading:end', notifyComponents)
     })
-    return {provide: {effectorScope: scope}}
+    return { provide: { effectorScope: scope } }
   },
 })
 `
@@ -156,13 +156,13 @@ export default defineNuxtPlugin({
  * writes its values. So every navigation takes its own values at once.
  */
 const PAYLOAD_PLUGIN = `
-import {defineNuxtPlugin} from '#app'
+import { defineNuxtPlugin } from '#app'
 
 export default defineNuxtPlugin({
   name: 'effector:payload',
   setup(nuxtApp) {
     nuxtApp.$router.beforeResolve(to => {
-      const {data} = nuxtApp.static
+      const { data } = nuxtApp.static
       if (data.$effector) nuxtApp._effectorPayloads.set(to, data.$effector)
       // the next page may have no payload
       delete data.$effector
@@ -172,7 +172,7 @@ export default defineNuxtPlugin({
 `
 
 const SCOPE_TYPES = `
-import type {Scope} from 'effector'
+import type { Scope } from 'effector'
 
 declare module '#app' {
   interface NuxtApp {
@@ -231,8 +231,8 @@ function excludeModules(roots: string[]) {
     : /\/node_modules\//
 }
 
-const startsWithAny = (file: string, dirs: string[]) =>
-  dirs.some(dir => file.startsWith(dir))
+const startsWithAny = (file: string, folders: string[]) =>
+  folders.some(folder => file.startsWith(folder))
 
 /**
  * Adds effector to a Nuxt application: sids, a scope for every request and
@@ -241,7 +241,7 @@ const startsWithAny = (file: string, dirs: string[]) =>
  * @example
  * export default defineNuxtConfig({
  *   modules: ['@lenialno/effector-vite/nuxt'],
- *   effector: {factories: ['./shared/utils/createCounter']},
+ *   effector: { factories: ['./shared/utils/createCounter'] },
  * })
  */
 const effectorModule: NuxtModule<EffectorNuxtOptions> =
@@ -378,7 +378,7 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
               },
               code,
               id,
-              { addImports: startsWithAny(id, shared) },
+              { isAddingImports: startsWithAny(id, shared) },
             )
           },
         }

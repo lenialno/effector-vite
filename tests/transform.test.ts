@@ -5,22 +5,22 @@ import { transformSync } from '@babel/core'
 import babelPlugin from 'effector/babel-plugin'
 import { TransformCase, Transformed, run } from './run'
 
-const units = `import {createStore, createEvent, createEffect, createDomain, restore, combine, sample, forward, guard, attach, split, createApi, merge} from 'effector'
-import {createGate} from 'effector-vue/composition'
+const units = `import { createStore, createEvent, createEffect, createDomain, restore, combine, sample, forward, guard, attach, split, createApi, merge } from 'effector'
+import { createGate } from 'effector-vue/composition'
 const event = createEvent()
 const named = createEvent('name')
-const fx = createEffect(() => {})
+const saveFx = createEffect(() => {})
 const $store = createStore(0)
-const $config = createStore(0, {skipVoid: false})
+const $config = createStore(0, { skipVoid: false })
 const domain = createDomain()
 const $restored = restore(event, null)
-const $combined = combine($store, $config, (a, b) => a + b)
-const sampled = sample({clock: event, target: fx})
-forward({from: event, to: fx})
-guard({clock: event, filter: $store, target: fx})
-const attached = attach({effect: fx})
-split(event, {a: x => x > 0})
-const api = createApi($store, {set: (_, x) => x})
+const $combined = combine($store, $config, (store, config) => store + config)
+const sampled = sample({ clock: event, target: saveFx })
+forward({ from: event, to: saveFx })
+guard({ clock: event, filter: $store, target: saveFx })
+const attached = attach({ effect: saveFx })
+split(event, { positive: value => value > 0 })
+const api = createApi($store, { set: (_, value) => value })
 const merged = merge([event, named])
 const gate = createGate()
 const gateWithName = createGate('gate')
@@ -30,41 +30,41 @@ const cases = {
   units: { files: { 'src/model.ts': units } },
   options: {
     files: {
-      'src/model.ts': `import {createStore} from 'effector'\n\nconst $a = createStore(0)`,
+      'src/model.ts': `import { createStore } from 'effector'\n\nconst $count = createStore(0)`,
     },
     options: { addNames: false, addLoc: true, debugSids: true },
   },
   imports: {
     files: {
-      'src/model.ts': `import {createStore as store} from 'effector'
+      'src/model.ts': `import { createStore as store } from 'effector'
 import * as effector from 'effector'
-import {createEvent} from 'redux'
-import {'createStore' as byString} from 'effector'
-const $a = store(0)
-const $b = effector.createStore(0)
+import { createEvent } from 'redux'
+import { 'createStore' as byString } from 'effector'
+const $first = store(0)
+const $second = effector.createStore(0)
 const other = createEvent()
-function f(store) { return store(0) }
+function create(store) { return store(0) }
 createEffect()
-const $c = byString(0)
+const $third = byString(0)
 `,
     },
   },
   domains: {
     files: {
-      'src/model.ts': `import {createDomain} from 'effector'
-import {app} from './app'
+      'src/model.ts': `import { createDomain } from 'effector'
+import { app } from './app'
 const local = createDomain()
 const nested = local.createDomain()
-const $a = local.createStore(0)
-const b = nested.event()
-const $c = app.createStore(0)
+const $first = local.createStore(0)
+const opened = nested.event()
+const $second = app.createStore(0)
 `,
     },
   },
   domainsOfOtherFiles: {
     files: {
-      'src/model.ts': `import {app} from './app'
-const $a = app.createStore(0)
+      'src/model.ts': `import { app } from './app'
+const $count = app.createStore(0)
 const isOwn = app.hasOwnProperty('id')
 `,
     },
@@ -73,55 +73,55 @@ const isOwn = app.hasOwnProperty('id')
   /** `createDomain` of another library */
   domainNamesake: {
     files: {
-      'src/model.ts': `import {createDomain} from 'effector-logger'
+      'src/model.ts': `import { createDomain } from 'effector-logger'
 const domain = createDomain()
-const $a = domain.createStore(0)
+const $count = domain.createStore(0)
 `,
     },
   },
   names: {
     files: {
-      'src/model.ts': `import {createEvent} from 'effector'
+      'src/model.ts': `import { createEvent } from 'effector'
 model.field = createEvent()
-const list = {key: createEvent(), 'some key': createEvent(), [computed]: createEvent()}
+const list = { key: createEvent(), 'some key': createEvent(), [computed]: createEvent() }
 class Model { field = createEvent() }
-const {pattern} = {...createEvent()}
-const f = () => { return createEvent() }
+const { pattern } = { ...createEvent() }
+const create = () => { return createEvent() }
 `,
     },
   },
   arguments: {
     files: {
-      'src/model.ts': `import {createStore, createEvent, combine, attach, restore} from 'effector'
-const $a = createStore((1, 2))
-const b = createEvent( // comment
+      'src/model.ts': `import { createStore, createEvent, combine, attach, restore } from 'effector'
+const $first = createStore((1, 2))
+const opened = createEvent( // comment
 )
-const $c = createStore(0,)
-const $d = createStore(...args)
-const $e = createStore?.(0)
-const $f = createStore<string>('' as string)!
+const $second = createStore(0,)
+const $third = createStore(...parameters)
+const $fourth = createStore?.(0)
+const $fifth = createStore<string>('' as string)!
 combine()
 createStore()
-createStore(0, ...args)
-restore(b)
-attach(...args)
+createStore(0, ...parameters)
+restore(opened)
+attach(...parameters)
 `,
     },
   },
   factories: {
     files: {
-      'src/model.ts': `import {debounce} from 'patronum'
-import {throttle} from 'patronum/throttle'
-import {createCounter} from './lib/counter'
-import {createTimer} from '@/lib/timer'
-import {createForm} from '@acme/forms'
-import {other} from './lib/other'
-const a = debounce({source, timeout: 1})
-const b = throttle({source, timeout: 1})
-const c = createCounter()
-const d = createTimer()
-const e = createForm()
-const f = other()
+      'src/model.ts': `import { debounce } from 'patronum'
+import { throttle } from 'patronum/throttle'
+import { createCounter } from './lib/counter'
+import { createTimer } from '@/lib/timer'
+import { createForm } from '@acme/forms'
+import { other } from './lib/other'
+const debounced = debounce({ source, timeout: 1 })
+const throttled = throttle({ source, timeout: 1 })
+const counter = createCounter()
+const timer = createTimer()
+const form = createForm()
+const plain = other()
 `,
       'src/lib/counter.ts': '',
       'src/lib/timer/index.ts': '',
@@ -139,7 +139,7 @@ const f = other()
   },
   asyncFactories: {
     files: {
-      'src/model.ts': `import {createQuery} from '@farfetched/core'
+      'src/model.ts': `import { createQuery } from '@farfetched/core'
 async function load() {
   const query = createQuery(await config(), async () => await 1)
 }
@@ -160,18 +160,21 @@ async function load() {
         '@effector/router-vue',
         'effector-storage/local',
       ]
-        .map((name, i) => `import {f${i}} from '${name}'\nf${i}()\n`)
+        .map(
+          (name, index) =>
+            `import { factory${index} } from '${name}'\nfactory${index}()\n`,
+        )
         .join(''),
     },
   },
   factoryAlias: {
     files: {
-      'src/model.ts': `import {a} from '@entities/counter'
-import {b} from './entities/counter'
-import {c} from './entities/other'
-a()
-b()
-c()
+      'src/model.ts': `import { first } from '@entities/counter'
+import { second } from './entities/counter'
+import { third } from './entities/other'
+first()
+second()
+third()
 `,
       'src/entities/counter.ts': '',
       'src/entities/other.ts': '',
@@ -182,7 +185,7 @@ c()
   /** the import is written as in `factories` and leads to another file */
   factoryNamesake: {
     files: {
-      'src/pages/page.ts': `import {createCounter} from './counter'\ncreateCounter()`,
+      'src/pages/page.ts': `import { createCounter } from './counter'\ncreateCounter()`,
       'src/pages/counter.ts': '',
       'counter.ts': '',
     },
@@ -190,39 +193,39 @@ c()
   },
   gluedFactory: {
     files: {
-      'src/model.ts': `import {debounce} from 'patronum'\nfunction f() { return(debounce)(1) }`,
+      'src/model.ts': `import { debounce } from 'patronum'\nfunction start() { return(debounce)(1) }`,
     },
   },
   shadows: {
     files: {
-      'src/model.ts': `import {createStore} from 'effector'
+      'src/model.ts': `import { createStore } from 'effector'
 const real = createStore(0)
-const a = ({createStore}) => createStore(1)
-const b = ([createStore]) => createStore(1)
-const c = (createStore = 1) => createStore(1)
-const d = (...createStore) => createStore(1)
-const e = function createStore() { createStore(1) }
+const inObject = ({ createStore }) => createStore(1)
+const inArray = ([createStore]) => createStore(1)
+const inDefault = (createStore = 1) => createStore(1)
+const inRest = (...createStore) => createStore(1)
+const inName = function createStore() { createStore(1) }
 try {} catch (createStore) { createStore(1) }
 class Model { static { var createStore; createStore(1) } }
 { class createStore {} createStore(1) }
 { createStore(1); function createStore() {} }
-{ const {x: {y: createStore}} = {}; createStore(1) }
+{ const { x: { y: createStore } } = {}; createStore(1) }
 { enum createStore {} createStore(1) }
 namespace inner { var createStore; createStore(1) }
 for (let createStore = 0; real; ) createStore(1)
 switch (real) { case 1: let createStore; createStore(1) }
 for (const createStore of []) createStore(1)
-function g() { createStore(1); if (real) { var createStore } }
+function inFunction() { createStore(1); if (real) { var createStore } }
 createStore(2)
 `,
     },
   },
   autoImportsOff: {
-    files: { 'src/model.ts': 'const $a = createStore(0)' },
+    files: { 'src/model.ts': 'const $count = createStore(0)' },
   },
   autoImports: {
     files: {
-      'src/model.ts': `const $a = createStore(0)
+      'src/model.ts': `const $count = createStore(0)
 const gate = createGate()
 const createEvent = () => {}
 const own = createEvent()
@@ -232,33 +235,33 @@ const own = createEvent()
   },
   autoImportsList: {
     files: {
-      'src/a.ts': `const $a = createStore(0)\nconst all = merge([a, b])`,
+      'src/model.ts': `const $count = createStore(0)\nconst all = merge([opened, closed])`,
     },
     options: { autoImports: ['createStore'] },
   },
   include: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`,
+      'src/model.ts': `import { createStore } from 'effector'\ncreateStore(0)`,
     },
     options: { include: 'src/**' },
   },
   exclude: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'\ncreateStore(0)`,
+      'src/model.ts': `import { createStore } from 'effector'\ncreateStore(0)`,
     },
     options: { exclude: ['src/**'] },
   },
   component: {
     files: {
       'src/App.vue': `<script lang="ts">
-import {createStore} from 'effector'
-const $a = createStore(0)
+import { createStore } from 'effector'
+const $count = createStore(0)
 </script>
-<template><p>{{ $a }}</p></template>
+<template><p>{{ $count }}</p></template>
 <script setup lang="ts">
-import {debounce} from 'patronum'
-const $a = createStore(0)
-const b = debounce($a, 1)
+import { debounce } from 'patronum'
+const $count = createStore(0)
+const debounced = debounce($count, 1)
 </script>
 `,
     },
@@ -267,11 +270,11 @@ const b = debounce($a, 1)
   componentImports: {
     files: {
       'src/App.vue': `<script>
-export const $a = createStore(0)
-export const own = debounce($a, 1)
+export const $count = createStore(0)
+export const own = debounce($count, 1)
 </script>
 <script setup>
-import {createStore} from 'effector'
+import { createStore } from 'effector'
 const debounce = () => {}
 </script>
 `,
@@ -279,11 +282,11 @@ const debounce = () => {}
   },
   decorator: {
     files: {
-      'src/model.ts': `@register export class Model {}\nconst a = createEvent()`,
+      'src/model.ts': `@register export class Model {}\nconst created = createEvent()`,
     },
     /** nothing is imported, so the class is the first statement */
     options: { autoImports: true },
-    hot: true,
+    isHot: true,
   },
   templateEdit: {
     files: {
@@ -291,8 +294,8 @@ const debounce = () => {}
   <p>text</p>
 </template>
 <script setup>
-import {createStore} from 'effector'
-const $a = createStore(0)
+import { createStore } from 'effector'
+const $count = createStore(0)
 </script>
 `,
     },
@@ -301,8 +304,8 @@ const $a = createStore(0)
     files: {
       'src/App.vue': `<template><p>text</p></template>
 <script setup>
-import {createStore} from 'effector'
-const $a = createStore(0)
+import { createStore } from 'effector'
+const $count = createStore(0)
 </script>
 `,
     },
@@ -310,103 +313,103 @@ const $a = createStore(0)
   /** a component as a string, `?raw` in the import */
   rawComponent: {
     files: {
-      'src/App.vue?raw': `export default "<script>import {createStore} from 'effector'; createStore(0)</script>"`,
+      'src/App.vue?raw': `export default "<script>import { createStore } from 'effector'; createStore(0)</script>"`,
     },
   },
   brokenComponent: {
     files: {
-      'src/App.vue': `<script>\nimport {createStore} from 'effector'\ncreateStore(\n</script>`,
+      'src/App.vue': `<script>\nimport { createStore } from 'effector'\ncreateStore(\n</script>`,
     },
   },
   offsets: {
     files: {
-      'src/model.ts': `import {createStore} from 'effector'\r\nconst $a = createStore('текст 😀'), $b = createStore(value)\r\nthrow $b\r\n`,
+      'src/model.ts': `import { createStore } from 'effector'\r\nconst $first = createStore('текст 😀'), $second = createStore(value)\r\nthrow $second\r\n`,
     },
   },
   hot: {
     files: {
       'src/model.ts': `'use strict'
-import {createStore, sample} from 'effector'
-import {event} from './event'
-export const $a = createStore(0).on(event, x => x + 1)
-sample({clock: event, target: $a})
+import { createStore, sample } from 'effector'
+import { event } from './event'
+export const $count = createStore(0).on(event, count => count + 1)
+sample({ clock: event, target: $count })
 export const create = () => createStore(0)
-const list = [1].map(x => x)
+const list = [1].map(item => item)
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotArguments: {
     files: {
-      'src/model.ts': `import {combine, createDomain, createStore} from 'effector'
+      'src/model.ts': `import { combine, createDomain, createStore } from 'effector'
 const domain = createDomain()
-const $a = combine(createStore(0), await load(), fn)
-const $b = domain.createStore(items.map(fn))
+const $first = combine(createStore(0), await load(), calculate)
+const $second = domain.createStore(items.map(calculate))
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotAutoImports: {
     files: {
-      'src/Counter.tsx': `import {useUnit} from 'effector-vue/composition'
-import {$count, login} from './model'
+      'src/Counter.tsx': `import { useUnit } from 'effector-vue/composition'
+import { $count, login } from './model'
 const session = useSession()
 login.watch(log)
-export const Counter = defineComponent({setup: () => useUnit($count)})
+export const Counter = defineComponent({ setup: () => useUnit($count) })
 `,
     },
-    hot: true,
+    isHot: true,
   },
   /** `on` of another library */
   hotShared: {
     files: {
-      'src/a.ts': `import {createStore, createEvent, sample} from 'effector'
-import {persist} from 'effector-storage/local'
-import {getSession, Timer} from './session'
-import {load} from './load'
+      'src/model.ts': `import { createStore, createEvent, sample } from 'effector'
+import { persist } from 'effector-storage/local'
+import { getSession, Timer } from './session'
+import { load } from './load'
 const opened = createEvent()
-sample({clock: getSession().closed, target: opened})
-sample({clock: wrap(new Timer(createEvent()).tick), source: [1].map(() => getSession())})
-sample({clock: opened, fn: load(await getSession())})
-persist({store: createStore(0), key: 'a'})
-export const save = (store, key) => { persist({store, key}); getSession() }
+sample({ clock: getSession().closed, target: opened })
+sample({ clock: wrap(new Timer(createEvent()).tick), source: [1].map(() => getSession()) })
+sample({ clock: opened, fn: load(await getSession()) })
+persist({ store: createStore(0), key: 'count' })
+export const save = (store, key) => { persist({ store, key }); getSession() }
 function wrap(unit) { return unit }
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotPersist: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'
-import {persist} from '@effector-storage/idb-keyval'
+      'src/model.ts': `import { createStore } from 'effector'
+import { persist } from '@effector-storage/idb-keyval'
 export function createPersisted(key) {
   const $store = createStore(null)
-  persist({store: $store, key})
+  persist({ store: $store, key })
   return $store
 }
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotDomain: {
     files: {
-      'src/a.ts': `import {app} from './app'
-app.onCreateEffect(fx => fx.fail.watch(report))
+      'src/model.ts': `import { app } from './app'
+app.onCreateEffect(effect => effect.fail.watch(report))
 app.onCreateStore(createLogger())
 app.onCreateStore(...hooks)
-calendar.onCreateEvent({title: 'a'})
+calendar.onCreateEvent({ title: 'a' })
 export function attach(props) {
   app.onCreateStore(store => store.watch(report))
-  props.onCreateEvent({title: 'a'})
+  props.onCreateEvent({ title: 'a' })
 }
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotOwnDomain: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'
-import {app} from './app'
+      'src/model.ts': `import { createStore } from 'effector'
+import { app } from './app'
 export function createForm(domain) {
   const form = app.createDomain()
   form.onCreateStore(store => store.reset(reset))
@@ -418,81 +421,81 @@ class Form {
 }
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotWithoutEffector: {
     files: {
-      'src/a.ts': `import {i18n} from './i18n'
+      'src/model.ts': `import { i18n } from './i18n'
 i18n.on('change', log)
 export const mount = () => i18n.onCreateEvent(event => log(event))
 `,
     },
-    hot: true,
-    hasEffector: false,
+    isHot: true,
+    isEffectorInstalled: false,
   },
   hotOptional: {
     files: {
-      'src/a.ts': `import {createStore, sample} from 'effector'
-import {createMock, load} from './mock'
+      'src/model.ts': `import { createStore, sample } from 'effector'
+import { createMock, load } from './mock'
 const ids = data?.ids.split(',').map(Number).sort()
-const value = domain?.createStore(0).on(load(), fn).b
-sample({clock: createMock?.().events, target: load()?.a})
-const other = domain?.createStore(0).on(await load(), fn).b
+const value = domain?.createStore(0).on(load(), update).updates
+sample({ clock: createMock?.().events, target: load()?.finished })
+const other = domain?.createStore(0).on(await load(), update).updates
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotCreatePersist: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'
-import {createPersist} from 'effector-storage/local'
-const persist = createPersist({keyPrefix: 'app/'})
-const $a = createStore(0)
-persist({store: $a, key: 'a'})
-const save = (store, key) => persist({store, key})
+      'src/model.ts': `import { createStore } from 'effector'
+import { createPersist } from 'effector-storage/local'
+const persist = createPersist({ keyPrefix: 'app/' })
+const $count = createStore(0)
+persist({ store: $count, key: 'count' })
+const save = (store, key) => persist({ store, key })
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotSharedPersist: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'
-import {persist, persistLocal, persistent} from './persist'
-const save = store => [persist({store}), persistLocal({store}), persistent()]
+      'src/model.ts': `import { createStore } from 'effector'
+import { persist, persistLocal, persistent } from './persist'
+const save = store => [persist({ store }), persistLocal({ store }), persistent()]
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotCompat: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector/compat'
-import {debounce} from 'patronum'
-const $a = createStore(0)
-const a = debounce($a, 1)
+      'src/model.ts': `import { createStore } from 'effector/compat'
+import { debounce } from 'patronum'
+const $count = createStore(0)
+const debounced = debounce($count, 1)
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotPrune: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'
-const $a = createStore(0)
+      'src/model.ts': `import { createStore } from 'effector'
+const $count = createStore(0)
 import.meta.hot?.prune(() => {})
 `,
     },
-    hot: true,
+    isHot: true,
   },
   solidScope: {
     files: {
-      'src/a.ts': `import {createGate} from 'effector-solid/scope'\nconst gate = createGate({})`,
+      'src/model.ts': `import { createGate } from 'effector-solid/scope'\nconst gate = createGate({})`,
     },
   },
   typeAssertion: {
     files: {
-      'src/a.ts': `import {createStore, createDomain} from 'effector'
+      'src/model.ts': `import { createStore, createDomain } from 'effector'
 const domain = <any>createDomain()
-const $a = domain.createStore(0)
-const $b = (<typeof createStore>createStore)(0)
+const $first = domain.createStore(0)
+const $second = (<typeof createStore>createStore)(0)
 `,
     },
   },
@@ -500,112 +503,114 @@ const $b = (<typeof createStore>createStore)(0)
     files: {
       'src/socket.ts': `function start() { socket.on('open', log) }\nstart()`,
     },
-    hot: true,
+    isHot: true,
   },
   hotSubscription: {
     files: {
-      'src/log.ts': `import {login} from './model'
+      'src/log.ts': `import { login } from './model'
 function start() { login.watch(log) }
 start()
 `,
     },
-    hot: true,
+    isHot: true,
   },
   /** the extension is only in the query */
   virtual: {
     files: {
-      'manifest?id=src/a.ts': `import {createStore} from 'effector'\nconst $a = createStore(0)`,
+      'manifest?id=src/model.ts': `import { createStore } from 'effector'\nconst $count = createStore(0)`,
     },
   },
   cached: {
     files: {
-      '.vite/deps/lib.js': `import {createStore} from 'effector'\nconst $a = createStore(0)`,
+      '.vite/deps/lib.js': `import { createStore } from 'effector'\nconst $count = createStore(0)`,
     },
   },
   hotFunctions: {
     files: {
-      'src/model.ts': `import {createStore, createEffect} from 'effector'
-import {getApi} from './api'
+      'src/model.ts': `import { createStore, createEffect } from 'effector'
+import { getApi } from './api'
 const create = () => createStore(0)
-const $a = create()
-const $b = (() => createStore(0))()
-;['c', 'd'].forEach(() => create())
+const $first = create()
+const $second = (() => createStore(0))()
+;['third', 'fourth'].forEach(() => create())
 const api = getApi()
 const pages = import.meta.glob('./pages/*.ts')
 class Model { static field = create() }
-const fx = createEffect(async () => { await load() })
+const loadFx = createEffect(async () => { await load() })
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotClasses: {
     files: {
-      'src/counter.ts': `import {login} from './model'
-import {Remote} from './remote'
+      'src/counter.ts': `import { login } from './model'
+import { Remote } from './remote'
 class Counter { constructor() { login.watch(log) } }
 const counter = new Counter()
 const remote = new Remote()
 const map = new Map()
 `,
     },
-    hot: true,
+    isHot: true,
   },
   /** React Refresh and routers have to find these calls */
   hotJsx: {
     files: {
-      'src/View.tsx': `import {login} from './model'
-import {createFileRoute} from '@tanstack/react-router'
+      'src/View.tsx': `import { login } from './model'
+import { createFileRoute } from '@tanstack/react-router'
 login.watch(log)
 const withFrame = View => () => <div><View /></div>
 const Framed = withFrame(() => <p />)
-export const Route = createFileRoute('/')({component: Framed})
+export const Route = createFileRoute('/')({ component: Framed })
 `,
     },
-    hot: true,
+    isHot: true,
   },
   hotUnused: {
     files: {
-      'src/model.ts': `import {createStore} from 'effector'\nexport const create = () => createStore(0)`,
+      'src/model.ts': `import { createStore } from 'effector'\nexport const create = () => createStore(0)`,
     },
-    hot: true,
+    isHot: true,
   },
   hotWithoutImport: {
     files: {
-      'src/model.ts': `import {event} from './event'\nevent.watch(log)`,
+      'src/model.ts': `import { event } from './event'\nevent.watch(log)`,
     },
-    hot: true,
+    isHot: true,
   },
   hotWithoutUnits: {
-    files: { 'src/model.ts': `// effector\nconst list = [1].map(x => x)` },
-    hot: true,
+    files: {
+      'src/model.ts': `// effector\nconst list = [1].map(item => item)`,
+    },
+    isHot: true,
   },
   hotComponent: {
     files: {
-      'src/App.vue': `<script>\nimport {createStore} from 'effector'\nexport const $a = createStore(0)\n</script>`,
+      'src/App.vue': `<script>\nimport { createStore } from 'effector'\nexport const $count = createStore(0)\n</script>`,
     },
-    hot: true,
+    isHot: true,
   },
   sameLine: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'\nconst list = [createStore(0), createStore(0)]`,
+      'src/model.ts': `import { createStore } from 'effector'\nconst list = [createStore(0), createStore(0)]`,
     },
   },
   takenName: {
     files: {
-      'src/a.ts': `import {debounce} from 'patronum'\nconst _withFactory = 1\nconst a = debounce(_withFactory)`,
+      'src/model.ts': `import { debounce } from 'patronum'\nconst _withFactory = 1\nconst debounced = debounce(_withFactory)`,
     },
   },
   circular: {
     files: {
-      'src/a.ts': `import {createDomain} from 'effector'\nvar a = b, b = a\na.createStore(0)`,
+      'src/model.ts': `import { createDomain } from 'effector'\nvar first = second, second = first\nfirst.createStore(0)`,
     },
   },
   hotOff: {
     files: {
-      'src/a.ts': `import {createStore} from 'effector'\nconst $a = createStore(0)`,
+      'src/model.ts': `import { createStore } from 'effector'\nconst $count = createStore(0)`,
     },
     options: { hmr: false },
-    hot: true,
+    isHot: true,
   },
 } satisfies Record<string, TransformCase>
 
@@ -635,22 +640,22 @@ const isUntouched = (name: keyof typeof cases) => {
 
 test('every method gets a sid and a name', async () => {
   expect(show('units')).toMatchInlineSnapshot(`
-    "import {createStore, createEvent, createEffect, createDomain, restore, combine, sample, forward, guard, attach, split, createApi, merge} from 'effector'
-    import {createGate} from 'effector-vue/composition'
+    "import { createStore, createEvent, createEffect, createDomain, restore, combine, sample, forward, guard, attach, split, createApi, merge } from 'effector'
+    import { createGate } from 'effector-vue/composition'
     const event = createEvent({name: "event", sid: "..."})
     const named = createEvent('name', {name: "named", sid: "..."})
-    const fx = createEffect(() => {}, {name: "fx", sid: "..."})
+    const saveFx = createEffect(() => {}, {name: "saveFx", sid: "..."})
     const $store = createStore(0, {name: "$store", sid: "..."})
-    const $config = createStore(0, {and: {skipVoid: false}, name: "$config", sid: "..."})
+    const $config = createStore(0, {and: { skipVoid: false }, name: "$config", sid: "..."})
     const domain = createDomain({name: "domain", sid: "..."})
     const $restored = restore(event, null, {name: "$restored", sid: "..."})
-    const $combined = combine({and: [$store, $config, (a, b) => a + b], or: {name: "$combined", sid: "..."}})
-    const sampled = sample({and: [{clock: event, target: fx}], or: {name: "sampled", sid: "..."}})
-    forward({and: {from: event, to: fx}, or: {sid: "..."}})
-    guard({and: [{clock: event, filter: $store, target: fx}], or: {sid: "..."}})
-    const attached = attach({and: {effect: fx}, or: {name: "attached", sid: "..."}})
-    split({and: [event, {a: x => x > 0}], or: {sid: "..."}})
-    const api = createApi({and: [$store, {set: (_, x) => x}], or: {sid: "..."}})
+    const $combined = combine({and: [$store, $config, (store, config) => store + config], or: {name: "$combined", sid: "..."}})
+    const sampled = sample({and: [{ clock: event, target: saveFx }], or: {name: "sampled", sid: "..."}})
+    forward({and: { from: event, to: saveFx }, or: {sid: "..."}})
+    guard({and: [{ clock: event, filter: $store, target: saveFx }], or: {sid: "..."}})
+    const attached = attach({and: { effect: saveFx }, or: {name: "attached", sid: "..."}})
+    split({and: [event, { positive: value => value > 0 }], or: {sid: "..."}})
+    const api = createApi({and: [$store, { set: (_, value) => value }], or: {sid: "..."}})
     const merged = merge([event, named], {name: "merged", sid: "..."})
     const gate = createGate({and: [], or: {name: "gate", sid: "..."}})
     const gateWithName = createGate({and: ['gate'], or: {name: "gateWithName", sid: "..."}})
@@ -674,37 +679,37 @@ test('the code is the same as from effector/babel-plugin', async () => {
 
 test('addNames, addLoc and debugSids', async () => {
   expect(show('options')).toMatchInlineSnapshot(`
-    "import {createStore} from 'effector'
+    "import { createStore } from 'effector'
 
-    const $a = createStore(0, {loc: {file: "/src/model.ts", line: 3, column: 11}, sid: "...:/src/model.ts:$a"})"
+    const $count = createStore(0, {loc: {file: "/src/model.ts", line: 3, column: 15}, sid: "...:/src/model.ts:$count"})"
   `)
 })
 
 test('only functions of effector are changed', async () => {
   expect(show('imports')).toMatchInlineSnapshot(`
-    "import {createStore as store} from 'effector'
+    "import { createStore as store } from 'effector'
     import * as effector from 'effector'
-    import {createEvent} from 'redux'
-    import {'createStore' as byString} from 'effector'
-    const $a = store(0, {name: "$a", sid: "..."})
-    const $b = effector.createStore(0, {name: "$b", sid: "..."})
+    import { createEvent } from 'redux'
+    import { 'createStore' as byString } from 'effector'
+    const $first = store(0, {name: "$first", sid: "..."})
+    const $second = effector.createStore(0, {name: "$second", sid: "..."})
     const other = createEvent()
-    function f(store) { return store(0) }
+    function create(store) { return store(0) }
     createEffect()
-    const $c = byString(0, {name: "$c", sid: "..."})
+    const $third = byString(0, {name: "$third", sid: "..."})
     "
   `)
 })
 
 test('methods of a domain created in the file', async () => {
   expect(show('domains')).toMatchInlineSnapshot(`
-    "import {createDomain} from 'effector'
-    import {app} from './app'
+    "import { createDomain } from 'effector'
+    import { app } from './app'
     const local = createDomain({name: "local", sid: "..."})
     const nested = local.createDomain({name: "nested", sid: "..."})
-    const $a = local.createStore(0, {name: "$a", sid: "..."})
-    const b = nested.event({name: "b", sid: "..."})
-    const $c = app.createStore(0)
+    const $first = local.createStore(0, {name: "$first", sid: "..."})
+    const opened = nested.event({name: "opened", sid: "..."})
+    const $second = app.createStore(0)
     "
   `)
   expect(isUntouched('domainNamesake')).toBe(true)
@@ -712,8 +717,8 @@ test('methods of a domain created in the file', async () => {
 
 test('methods of any object with transformLegacyDomainMethods', async () => {
   expect(show('domainsOfOtherFiles')).toMatchInlineSnapshot(`
-    "import {app} from './app'
-    const $a = app.createStore(0, {name: "$a", sid: "..."})
+    "import { app } from './app'
+    const $count = app.createStore(0, {name: "$count", sid: "..."})
     const isOwn = app.hasOwnProperty('id')
     "
   `)
@@ -721,49 +726,49 @@ test('methods of any object with transformLegacyDomainMethods', async () => {
 
 test('names', async () => {
   expect(show('names')).toMatchInlineSnapshot(`
-    "import {createEvent} from 'effector'
+    "import { createEvent } from 'effector'
     model.field = createEvent({name: "field", sid: "..."})
-    const list = {key: createEvent({name: "key", sid: "..."}), 'some key': createEvent({name: "some key", sid: "..."}), [computed]: createEvent({sid: "..."})}
+    const list = { key: createEvent({name: "key", sid: "..."}), 'some key': createEvent({name: "some key", sid: "..."}), [computed]: createEvent({sid: "..."}) }
     class Model { field = createEvent({name: "field", sid: "..."}) }
-    const {pattern} = {...createEvent({sid: "..."})}
-    const f = () => { return createEvent({sid: "..."}) }
+    const { pattern } = { ...createEvent({sid: "..."}) }
+    const create = () => { return createEvent({sid: "..."}) }
     "
   `)
 })
 
 test('forms of arguments', async () => {
   expect(show('arguments')).toMatchInlineSnapshot(`
-    "import {createStore, createEvent, combine, attach, restore} from 'effector'
-    const $a = createStore((1, 2), {name: "$a", sid: "..."})
-    const b = createEvent( // comment
-    {name: "b", sid: "..."})
-    const $c = createStore(0, {name: "$c", sid: "..."},)
-    const $d = createStore(...args, {name: "$d", sid: "..."})
-    const $e = createStore?.(0, {name: "$e", sid: "..."})
-    const $f = createStore<string>('' as string, {name: "$f", sid: "..."})!
+    "import { createStore, createEvent, combine, attach, restore } from 'effector'
+    const $first = createStore((1, 2), {name: "$first", sid: "..."})
+    const opened = createEvent( // comment
+    {name: "opened", sid: "..."})
+    const $second = createStore(0, {name: "$second", sid: "..."},)
+    const $third = createStore(...parameters, {name: "$third", sid: "..."})
+    const $fourth = createStore?.(0, {name: "$fourth", sid: "..."})
+    const $fifth = createStore<string>('' as string, {name: "$fifth", sid: "..."})!
     combine()
     createStore()
-    createStore(0, ...args)
-    restore(b)
-    attach(...args)
+    createStore(0, ...parameters)
+    restore(opened)
+    attach(...parameters)
     "
   `)
 })
 
 test('factories are found by name, path and alias', async () => {
   expect(show('factories')).toMatchInlineSnapshot(`
-    "import {withFactory as _withFactory, withFactory as _withFactory_1, withFactory as _withFactory_2, withFactory as _withFactory_3, withFactory as _withFactory_4} from 'effector';import {debounce} from 'patronum'
-    import {throttle} from 'patronum/throttle'
-    import {createCounter} from './lib/counter'
-    import {createTimer} from '@/lib/timer'
-    import {createForm} from '@acme/forms'
-    import {other} from './lib/other'
-    const a = _withFactory({sid: "...", name: "a", method: "debounce", fn: () => debounce({source, timeout: 1})})
-    const b = _withFactory_1({sid: "...", name: "b", method: "throttle", fn: () => throttle({source, timeout: 1})})
-    const c = _withFactory_2({sid: "...", name: "c", method: "createCounter", fn: () => createCounter()})
-    const d = _withFactory_3({sid: "...", name: "d", method: "createTimer", fn: () => createTimer()})
-    const e = _withFactory_4({sid: "...", name: "e", method: "createForm", fn: () => createForm()})
-    const f = other()
+    "import {withFactory as _withFactory, withFactory as _withFactory_1, withFactory as _withFactory_2, withFactory as _withFactory_3, withFactory as _withFactory_4} from 'effector';import { debounce } from 'patronum'
+    import { throttle } from 'patronum/throttle'
+    import { createCounter } from './lib/counter'
+    import { createTimer } from '@/lib/timer'
+    import { createForm } from '@acme/forms'
+    import { other } from './lib/other'
+    const debounced = _withFactory({sid: "...", name: "debounced", method: "debounce", fn: () => debounce({ source, timeout: 1 })})
+    const throttled = _withFactory_1({sid: "...", name: "throttled", method: "throttle", fn: () => throttle({ source, timeout: 1 })})
+    const counter = _withFactory_2({sid: "...", name: "counter", method: "createCounter", fn: () => createCounter()})
+    const timer = _withFactory_3({sid: "...", name: "timer", method: "createTimer", fn: () => createTimer()})
+    const form = _withFactory_4({sid: "...", name: "form", method: "createForm", fn: () => createForm()})
+    const plain = other()
     "
   `)
   expect(results.factories.warnings.join()).toContain(
@@ -773,7 +778,7 @@ test('factories are found by name, path and alias', async () => {
 
 test('a factory with await in its arguments', async () => {
   expect(show('asyncFactories')).toMatchInlineSnapshot(`
-    "import {withFactory as _withFactory} from 'effector';import {createQuery} from '@farfetched/core'
+    "import {withFactory as _withFactory} from 'effector';import { createQuery } from '@farfetched/core'
     async function load() {
       const query = _withFactory({sid: "...", name: "query", method: "createQuery", fn: ((..._withFactoryArgs) => () => createQuery(..._withFactoryArgs))(await config(), async () => await 1)})
     }
@@ -783,11 +788,11 @@ test('a factory with await in its arguments', async () => {
 
 test('libraries that are factories by default', async () => {
   expect(show('libraries').match(/^.*\(\)}?\)?$/gm)).toEqual([
-    ...[0, 1, 2, 3, 4, 5, 6, 7].map(i =>
-      expect.stringContaining(`fn: () => f${i}()`),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map(index =>
+      expect.stringContaining(`fn: () => factory${index}()`),
     ),
-    'f8()',
-    'f9()',
+    'factory8()',
+    'factory9()',
   ])
 })
 
@@ -795,9 +800,9 @@ test('an entry with an alias covers every import of the file', async () => {
   const calls = show('factoryAlias').split('\n').slice(3, 6)
 
   expect(calls).toEqual([
-    expect.stringContaining('fn: () => a()'),
-    expect.stringContaining('fn: () => b()'),
-    'c()',
+    expect.stringContaining('fn: () => first()'),
+    expect.stringContaining('fn: () => second()'),
+    'third()',
   ])
 })
 
@@ -828,7 +833,7 @@ test('a function without import is left alone', async () => {
 
 test('autoImports', async () => {
   expect(show('autoImports')).toMatchInlineSnapshot(`
-    "const $a = createStore(0, {name: "$a", sid: "..."})
+    "const $count = createStore(0, {name: "$count", sid: "..."})
     const gate = createGate({and: [], or: {name: "gate", sid: "..."}})
     const createEvent = () => {}
     const own = createEvent()
@@ -839,7 +844,7 @@ test('autoImports', async () => {
 /** another tool may take `merge` from lodash */
 test('autoImports as a list of names', async () => {
   expect(show('autoImportsList')).toBe(
-    `const $a = createStore(0, {name: "$a", sid: "..."})\nconst all = merge([a, b])`,
+    `const $count = createStore(0, {name: "$count", sid: "..."})\nconst all = merge([opened, closed])`,
   )
 })
 
@@ -859,14 +864,14 @@ test('include and exclude are relative to the root', async () => {
 test('both scripts of a component', async () => {
   expect(show('component')).toMatchInlineSnapshot(`
     "<script lang="ts">
-    import {createStore} from 'effector'
-    const $a = createStore(0, {name: "$a", sid: "..."})
+    import { createStore } from 'effector'
+    const $count = createStore(0, {name: "$count", sid: "..."})
     </script>
-    <template><p>{{ $a }}</p></template>
+    <template><p>{{ $count }}</p></template>
     <script setup lang="ts">
-    import {withFactory as _withFactory} from 'effector';import {debounce} from 'patronum'
-    const $a = createStore(0, {name: "$a", sid: "..."})
-    const b = _withFactory({sid: "...", name: "b", method: "debounce", fn: () => debounce($a, 1)})
+    import {withFactory as _withFactory} from 'effector';import { debounce } from 'patronum'
+    const $count = createStore(0, {name: "$count", sid: "..."})
+    const debounced = _withFactory({sid: "...", name: "debounced", method: "debounce", fn: () => debounce($count, 1)})
     </script>
     "
   `)
@@ -876,9 +881,9 @@ test('both scripts of a component', async () => {
 
 test('imports of script setup work in the other script', async () => {
   expect(show('componentImports')).toContain(
-    'export const $a = createStore(0, {name: "$a", sid: "..."})',
+    'export const $count = createStore(0, {name: "$count", sid: "..."})',
   )
-  expect(show('componentImports')).toContain('own = debounce($a, 1)')
+  expect(show('componentImports')).toContain('own = debounce($count, 1)')
 })
 
 /**
@@ -903,7 +908,7 @@ test('source map leads to the original place', async () => {
   const source = Object.values(cases.offsets.files)[0].split('\n')
   for (const [line, word] of [
     [1, 'value'],
-    [1, '$b'],
+    [1, '$second'],
     [2, 'throw'],
   ] as const) {
     const entry = new SourceMap(map).findEntry(line, lines[line].indexOf(word))
@@ -917,12 +922,12 @@ test('source map leads to the original place', async () => {
 test('hmr puts units of the module into a region', async () => {
   expect(show('hot')).toMatchInlineSnapshot(`
     "'use strict'
-    import {createNode as _createNode, clearNode as _clearNode, withRegion as _withRegion} from 'effector';function _effectorRegion(hot, isKept) {...}import {createStore, sample} from 'effector'
-    import {event} from './event'
-    export const $a = _withRegion(_effectorRegion(import.meta.hot), () => createStore(0, {name: "$a", sid: "..."}).on(event, x => x + 1))
-    _withRegion(_effectorRegion(import.meta.hot), () => sample({and: [{clock: event, target: $a}], or: {sid: "..."}}))
+    import {createNode as _createNode, clearNode as _clearNode, withRegion as _withRegion} from 'effector';function _effectorRegion(hot, isKept) {...}import { createStore, sample } from 'effector'
+    import { event } from './event'
+    export const $count = _withRegion(_effectorRegion(import.meta.hot), () => createStore(0, {name: "$count", sid: "..."}).on(event, count => count + 1))
+    _withRegion(_effectorRegion(import.meta.hot), () => sample({and: [{ clock: event, target: $count }], or: {sid: "..."}}))
     export const create = () => createStore(0, {name: "create", sid: "..."})
-    const list = _withRegion(_effectorRegion(import.meta.hot), () => [1].map(x => x))
+    const list = _withRegion(_effectorRegion(import.meta.hot), () => [1].map(item => item))
     "
   `)
   expect(show('hotWithoutImport')).toContain(
@@ -933,8 +938,8 @@ test('hmr puts units of the module into a region', async () => {
 /** `_withRegion` opens before the call and closes after everything else */
 test('hmr keeps the order of insertions', async () => {
   expect(show('hotArguments').split('\n').slice(2)).toEqual([
-    'const $a = combine({and: [_withRegion(_effectorRegion(import.meta.hot), () => createStore(0, {name: "$a", sid: "..."})), await load(), fn], or: {name: "$a", sid: "..."}})',
-    'const $b = _withRegion(_effectorRegion(import.meta.hot), () => domain.createStore(items.map(fn), {name: "$b", sid: "..."}))',
+    'const $first = combine({and: [_withRegion(_effectorRegion(import.meta.hot), () => createStore(0, {name: "$first", sid: "..."})), await load(), calculate], or: {name: "$first", sid: "..."}})',
+    'const $second = _withRegion(_effectorRegion(import.meta.hot), () => domain.createStore(items.map(calculate), {name: "$second", sid: "..."}))',
     '',
   ])
 })
@@ -973,18 +978,18 @@ test('hmr keeps units that belong to other modules', async () => {
 
   expect(code.split('\n').slice(4, 10)).toEqual([
     'const opened = own(createEvent({name: "opened", sid: "..."}))',
-    'own(sample({and: [{clock: kept(getSession()).closed, target: opened}], or: {sid: "..."}}))',
-    'own(sample({and: [{clock: wrap(kept(new Timer(own(createEvent({name: "clock", sid: "..."})))).tick), source: [1].map(() => getSession())}], or: {sid: "..."}}))',
-    'sample({and: [{clock: opened, fn: load(await getSession())}], or: {sid: "..."}})',
-    `persist({store: own(createStore(0, {name: "store", sid: "..."})), key: 'a'})`,
-    'export const save = (store, key) => { kept(persist({store, key})); getSession() }',
+    'own(sample({and: [{ clock: kept(getSession()).closed, target: opened }], or: {sid: "..."}}))',
+    'own(sample({and: [{ clock: wrap(kept(new Timer(own(createEvent({name: "clock", sid: "..."})))).tick), source: [1].map(() => getSession()) }], or: {sid: "..."}}))',
+    'sample({and: [{ clock: opened, fn: load(await getSession()) }], or: {sid: "..."}})',
+    `persist({ store: own(createStore(0, {name: "store", sid: "..."})), key: 'count' })`,
+    'export const save = (store, key) => { kept(persist({ store, key })); getSession() }',
   ])
 })
 
 /** effector-storage has one store for a key, whoever asks for it */
 test('hmr keeps what a function of the file saves', async () => {
   expect(show('hotPersist')).toContain(
-    '  _withRegion(_effectorRegion(import.meta.hot, true), () => persist({store: $store, key}))',
+    '  _withRegion(_effectorRegion(import.meta.hot, true), () => persist({ store: $store, key }))',
   )
 })
 
@@ -995,13 +1000,13 @@ test('hmr covers callbacks of a domain', async () => {
   const lines = show('hotDomain').replaceAll(own, 'own(').split('\n').slice(1)
 
   expect(lines).toEqual([
-    `own(app.onCreateEffect(${hook}(fx => fx.fail.watch(report))))`,
+    `own(app.onCreateEffect(${hook}(effect => effect.fail.watch(report))))`,
     `own(app.onCreateStore(${hook}(createLogger())))`,
     `own(app.onCreateStore(${hook}(...hooks)))`,
-    `own(calendar.onCreateEvent({title: 'a'}))`,
+    `own(calendar.onCreateEvent({ title: 'a' }))`,
     'export function attach(props) {',
     `  app.onCreateStore(${hook}(store => store.watch(report)))`,
-    `  props.onCreateEvent({title: 'a'})`,
+    `  props.onCreateEvent({ title: 'a' })`,
     '}',
     '',
   ])
@@ -1017,7 +1022,10 @@ test('hmr leaves a file that cannot import effector', async () => {
   expect(isUntouched('hotWithoutEffector')).toBe(true)
 })
 
-/** `a?.b().c` gives undefined without `a`, and `wrap(a?.b()).c` throws */
+/**
+ * `user?.read().name` gives undefined without `user`, and
+ * `wrap(user?.read()).name` throws.
+ */
 test('hmr keeps an optional chain in one piece', async () => {
   const own = '_withRegion(_effectorRegion(import.meta.hot), () => '
   const kept = '_withRegion(_effectorRegion(import.meta.hot, true), () => '
@@ -1027,9 +1035,9 @@ test('hmr keeps an optional chain in one piece', async () => {
 
   expect(code.split('\n').slice(2)).toEqual([
     `const ids = own(data?.ids.split(',').map(Number).sort())`,
-    'const value = own(domain?.createStore(0).on(kept(load()), fn).b)',
-    'own(sample({and: [{clock: kept(createMock?.().events), target: kept(load())?.a}], or: {sid: "..."}}))',
-    'const other = domain?.createStore(0).on(await load(), fn).b',
+    'const value = own(domain?.createStore(0).on(kept(load()), update).updates)',
+    'own(sample({and: [{ clock: kept(createMock?.().events), target: kept(load())?.finished }], or: {sid: "..."}}))',
+    'const other = domain?.createStore(0).on(await load(), update).updates',
     '',
   ])
 })
@@ -1037,9 +1045,9 @@ test('hmr keeps an optional chain in one piece', async () => {
 test('hmr keeps what a function made by createPersist saves', async () => {
   const code = show('hotCreatePersist')
 
-  expect(code).toContain(`\npersist({store: $a, key: 'a'})`)
+  expect(code).toContain(`\npersist({ store: $count, key: 'count' })`)
   expect(code).toContain(
-    '=> _withRegion(_effectorRegion(import.meta.hot, true), () => persist({store, key}))',
+    '=> _withRegion(_effectorRegion(import.meta.hot, true), () => persist({ store, key }))',
   )
 })
 
@@ -1048,7 +1056,7 @@ test('hmr keeps what persist from a file of the project saves', async () => {
   const kept = '_withRegion(_effectorRegion(import.meta.hot, true), () => '
 
   expect(show('hotSharedPersist').replaceAll(kept, 'kept(')).toContain(
-    '[kept(persist({store})), kept(persistLocal({store})), persistent()]',
+    '[kept(persist({ store })), kept(persistLocal({ store })), persistent()]',
   )
 })
 
@@ -1091,7 +1099,7 @@ test('hmr leaves components and routes', async () => {
   expect(lines).toEqual([
     'const withFrame = View => () => <div><View /></div>',
     'const Framed = withFrame(() => <p />)',
-    "export const Route = createFileRoute('/')({component: Framed})",
+    "export const Route = createFileRoute('/')({ component: Framed })",
     '',
   ])
 })
@@ -1148,16 +1156,17 @@ test('a variable that refers to itself is not a domain', async () => {
 test('importers of units from a component file of Solid are updated', async () => {
   const View = 'export const View = () => <p />'
   const files: Record<string, string> = {
-    store: `export const $a = createStore(0)\n${View}`,
-    hook: `const $a = createStore(0)\nexport const useA = () => useUnit($a)\n${View}`,
-    list: `const $a = createStore(0)\nexport {$a, View}`,
+    store: `export const $count = createStore(0)\n${View}`,
+    hook: `const $count = createStore(0)\nexport const useCount = () => useUnit($count)\n${View}`,
+    list: `const $count = createStore(0)\nexport { $count, View }`,
     gate: 'export const Gate = createGate()',
     byDefault: 'export default createStore(0)',
-    parts: 'export const {set} = createApi(createStore(0), {set: (_, x) => x})',
-    component: `const $a = createStore(0)\n${View}\nexport const SIZE = 1`,
-    wrapped: `const $a = createStore(0)\nexport const View = lazy(() => import('./b'))`,
-    named: `const $a = createStore(0)\nfunction View() {}\nexport default View\nexport {View}`,
-    types: `const $a = createStore(0)\nexport type {A} from './a'\nexport type B = 1\nexport {c} from './c'`,
+    parts:
+      'export const { set } = createApi(createStore(0), { set: (_, value) => value })',
+    component: `const $count = createStore(0)\n${View}\nexport const SIZE = 1`,
+    wrapped: `const $count = createStore(0)\nexport const View = lazy(() => import('./Panel'))`,
+    named: `const $count = createStore(0)\nfunction View() {}\nexport default View\nexport { View }`,
+    types: `const $count = createStore(0)\nexport type { Props } from './props'\nexport type Size = 1\nexport { format } from './format'`,
   }
   const find = async (plugins: string[], extension = 'tsx') => {
     const results = await run<Record<string, Transformed>>(
@@ -1167,11 +1176,11 @@ test('importers of units from a component file of Solid are updated', async () =
           name,
           {
             files: {
-              [`src/${name}.${extension}`]: `import {createStore, createApi} from 'effector'
-import {createGate} from 'effector-solid'
+              [`src/${name}.${extension}`]: `import { createStore, createApi } from 'effector'
+import { createGate } from 'effector-solid'
 ${files[name]}`,
             },
-            hot: true,
+            isHot: true,
             plugins,
           },
         ]),
@@ -1196,7 +1205,7 @@ ${files[name]}`,
 test('no hmr code in a build', async () => {
   const [code] = await run<string[]>('vite', {
     files: {
-      'main.ts': `import {createStore} from 'effector'\nexport const $a = createStore(0)`,
+      'main.ts': `import { createStore } from 'effector'\nexport const $count = createStore(0)`,
     },
   })
 

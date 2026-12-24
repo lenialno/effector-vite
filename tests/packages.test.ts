@@ -33,8 +33,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 test('the closest package with a name owns the file', () => {
   /** the root of a build is a part of neither */
-  for (const cwd of ['client', 'apps/server']) {
-    const find = createPackageFinder(join(root, cwd))
+  for (const folder of ['client', 'apps/server']) {
+    const find = createPackageFinder(join(root, folder))
 
     expect(find(join(root, 'client/src/model.ts'))).toEqual({
       name: 'client',
@@ -75,8 +75,8 @@ test('two versions of a dependency are not the same package', () => {
 /** a client and a server may be built in different folders */
 test('a file without package.json does not depend on the place', () => {
   for (const place of ['/no/a', '/no/b/c']) {
-    for (const cwd of ['client', 'apps/server']) {
-      const find = createPackageFinder(join(place, cwd))
+    for (const folder of ['client', 'apps/server']) {
+      const find = createPackageFinder(join(place, folder))
 
       expect(find(join(place, 'shared/model.ts'))).toEqual({
         name: '',

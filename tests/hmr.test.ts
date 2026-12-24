@@ -2,16 +2,16 @@ import { expect, test } from 'vitest'
 import { run } from './run'
 
 const files = {
-  'event.ts': `import {createEvent} from 'effector'
+  'event.ts': `import { createEvent } from 'effector'
 export const event = createEvent()
 `,
-  'model.ts': `import {createStore, sample} from 'effector'
-import {event} from './event'
-export const $count = createStore(0).on(event, x => x + 1)
-sample({clock: event, fn: () => 'first version'}).watch(x => globalThis.log.push(x))
+  'model.ts': `import { createStore, sample } from 'effector'
+import { event } from './event'
+export const $count = createStore(0).on(event, count => count + 1)
+sample({ clock: event, fn: () => 'first version' }).watch(version => globalThis.log.push(version))
 `,
-  'main.ts': `import {event} from './event'
-import {$count} from './model'
+  'main.ts': `import { event } from './event'
+import { $count } from './model'
 event()
 globalThis.log.push($count.getState())
 globalThis.updated?.()
@@ -54,9 +54,9 @@ test.each([{ options: { hmr: false } }, { consumer: 'server' }])(
 
 /** old components read old stores until the framework replaces them */
 test('stores of the previous version can be read', async () => {
-  const model = `import {createStore, createEvent} from 'effector'
-import {debounce} from 'patronum'
-import {createCounter} from './factory'
+  const model = `import { createStore, createEvent } from 'effector'
+import { debounce } from 'patronum'
+import { createCounter } from './factory'
 export const opened = createEvent()
 export const $title = createStore('first')
 export const $length = $title.map(title => title.length)
@@ -64,13 +64,13 @@ export const $count = createCounter()
 `
   const log = await run('hmr', {
     files: {
-      'factory.ts': `import {createStore} from 'effector'
-export const createCounter = () => createStore(0).map(x => x + 1)
+      'factory.ts': `import { createStore } from 'effector'
+export const createCounter = () => createStore(0).map(count => count + 1)
 `,
       'model.ts': model,
-      'main.ts': `import {fork} from 'effector'
+      'main.ts': `import { fork } from 'effector'
 import * as model from './model'
-const page = globalThis.page ||= {scope: fork(), stores: []}
+const page = globalThis.page ||= { scope: fork(), stores: [] }
 page.stores.push(model.$title, model.$length, model.$count)
 globalThis.log.push(page.stores.map(store => page.scope.getState(store)).join())
 globalThis.updated?.()
@@ -89,11 +89,11 @@ test('a removed subscription does not work', async () => {
   const log = await run('hmr', {
     files: {
       'event.ts': files['event.ts'],
-      'log.ts': `import {event} from './event'
+      'log.ts': `import { event } from './event'
 event.watch(() => globalThis.log.push('watch'))
 `,
       'main.ts': `import './log'
-import {event} from './event'
+import { event } from './event'
 event()
 globalThis.log.push('main')
 globalThis.updated?.()
@@ -109,20 +109,20 @@ import.meta.hot.accept()
 /** the update removes the import of the module, and nothing loads it again */
 test('subscriptions of a module that is not imported any more', async () => {
   const main = `import './log'
-import {event} from './event'
+import { event } from './event'
 event()
 import.meta.hot.accept()
 `
   const log = await run('hmr', {
     files: {
       'event.ts': files['event.ts'],
-      'log.ts': `import {event} from './event'
+      'log.ts': `import { event } from './event'
 event.watch(() => globalThis.log.push('watch'))
 `,
       'main.ts': main,
     },
     edit: {
-      'main.ts': `import {event} from './event'
+      'main.ts': `import { event } from './event'
 import.meta.hot.on('vite:beforePrune', () => setTimeout(() => {
   event()
   globalThis.log.push('pruned')
@@ -138,26 +138,26 @@ import.meta.hot.accept()
 
 /** the first caller of `getSession` is the module that is edited */
 test('a shared unit made by a call in the module stays alive', async () => {
-  const model = `import {sample} from 'effector'
-import {getSession} from './session'
-sample({clock: getSession().$user, fn: () => 'first'}).watch(x => globalThis.log.push(x))
+  const model = `import { sample } from 'effector'
+import { getSession } from './session'
+sample({ clock: getSession().$user, fn: () => 'first' }).watch(version => globalThis.log.push(version))
 `
   const log = await run('hmr', {
     files: {
-      'session.ts': `import {createEvent, createStore} from 'effector'
+      'session.ts': `import { createEvent, createStore } from 'effector'
 let session
 export function getSession() {
   if (!session) {
     const logged = createEvent()
-    session = {logged, $user: createStore('').on(logged, (_, user) => user)}
+    session = { logged, $user: createStore('').on(logged, (_, user) => user) }
   }
   return session
 }
 `,
       'model.ts': model,
       'main.ts': `import './model'
-import {getSession} from './session'
-const {logged, $user} = getSession()
+import { getSession } from './session'
+const { logged, $user } = getSession()
 logged(String(Math.random()))
 globalThis.log.push($user.getState() !== globalThis.user)
 globalThis.user = $user.getState()
@@ -178,17 +178,17 @@ import.meta.hot.accept()
  * of the region of another module.
  */
 test('what a factory saves stays in sync after an update', async () => {
-  const model = `import {createSaved} from './createSaved'
-import {event} from './event'
-export const $value = createSaved().on(event, x => x + 1)
+  const model = `import { createSaved } from './createSaved'
+import { event } from './event'
+export const $value = createSaved().on(event, count => count + 1)
 globalThis.version = 'first'
 `
   const log = await run('hmr', {
     files: {
       'event.ts': files['event.ts'],
-      'storage.ts': `import {createEvent} from 'effector'
+      'storage.ts': `import { createEvent } from 'effector'
 let changed
-export function persist({store}) {
+export function persist({ store }) {
   if (!changed) {
     changed = createEvent()
     changed.watch(value => globalThis.log.push('saved ' + value))
@@ -196,17 +196,17 @@ export function persist({store}) {
   store.updates.watch(changed)
 }
 `,
-      'createSaved.ts': `import {createStore} from 'effector'
-import {persist} from 'effector-storage/local'
+      'createSaved.ts': `import { createStore } from 'effector'
+import { persist } from 'effector-storage/local'
 export function createSaved() {
   const $store = createStore(0)
-  persist({store: $store})
+  persist({ store: $store })
   return $store
 }
 `,
       'model.ts': model,
       'main.ts': `import './model'
-import {event} from './event'
+import { event } from './event'
 event()
 globalThis.log.push(globalThis.version)
 globalThis.updated?.()
@@ -224,40 +224,40 @@ import.meta.hot.accept()
 
 /** `unit` is a name of the file, and `createLogger` is called once */
 test('callbacks of a domain see their own scope and are removed', async () => {
-  const audit = `import {app} from './app'
-import {unit} from './event'
+  const audit = `import { app } from './app'
+import { unit } from './event'
 let made = 0
 const createLogger = () => {
   const id = ++made
   return () => globalThis.log.push('logger ' + id)
 }
-app.onCreateStore(store => {store.updates.watch(unit)})
+app.onCreateStore(store => { store.updates.watch(unit) })
 app.onCreateStore(createLogger())
 function attach() {
-  app.onCreateStore(store => {store.updates.watch(() => globalThis.log.push('first'))})
+  app.onCreateStore(store => { store.updates.watch(() => globalThis.log.push('first')) })
 }
 attach()
 `
   const log = await run<string[]>('hmr', {
     files: {
-      'app.ts': `import {createDomain} from 'effector'
+      'app.ts': `import { createDomain } from 'effector'
 export const app = createDomain()
 `,
-      'event.ts': `import {createEvent} from 'effector'
+      'event.ts': `import { createEvent } from 'effector'
 export const unit = createEvent()
 unit.watch(() => globalThis.log.push('unit'))
 `,
       'audit.ts': audit,
-      'model.ts': `import {createEvent} from 'effector'
-import {app} from './app'
-export const inc = createEvent()
-app.createStore(0).on(inc, x => x + 1)
-app.createStore(0).on(inc, x => x + 1)
+      'model.ts': `import { createEvent } from 'effector'
+import { app } from './app'
+export const increment = createEvent()
+app.createStore(0).on(increment, count => count + 1)
+app.createStore(0).on(increment, count => count + 1)
 `,
       'main.ts': `import './audit'
-import {inc} from './model'
+import { increment } from './model'
 globalThis.log.push('click')
-inc()
+increment()
 globalThis.updated?.()
 import.meta.hot.accept()
 `,
@@ -271,7 +271,7 @@ import.meta.hot.accept()
   expect(
     load
       .split(',')
-      .filter(x => !/logger|click/.test(x))
+      .filter(entry => !/logger|click/.test(entry))
       .sort(),
   ).toEqual(['first', 'first', 'unit', 'unit'])
   expect(update.split(',').sort()).toEqual(['second', 'second', 'unit', 'unit'])
@@ -279,21 +279,21 @@ import.meta.hot.accept()
 
 /** a component keeps the form in its state, and the update does not touch it */
 test('a domain made in a function works after an update', async () => {
-  const form = `import {createDomain, createEvent} from 'effector'
+  const form = `import { createDomain, createEvent } from 'effector'
 export const version = createEvent('first')
 export function createForm() {
   const domain = createDomain()
   const change = createEvent()
   const reset = createEvent()
-  domain.onCreateStore(store => {store.reset(reset)})
+  domain.onCreateStore(store => { store.reset(reset) })
   const $name = domain.createStore('').on(change, (_, name) => name)
-  return {$name, change, reset}
+  return { $name, change, reset }
 }
 `
   const log = await run<string[]>('hmr', {
     files: {
       'form.ts': form,
-      'main.ts': `import {createForm, version} from './form'
+      'main.ts': `import { createForm, version } from './form'
 const form = globalThis.form ||= createForm()
 form.change('a')
 globalThis.log.push(version.shortName, form.$name.getState())

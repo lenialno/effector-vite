@@ -6,11 +6,11 @@ import * as devalue from 'devalue'
 import * as runtime from '../src/nuxt/runtime'
 import { NuxtCase, run } from './run'
 
-const store = `import {createStore} from 'effector'
+const store = `import { createStore } from 'effector'
 export const $count = createStore(0)
 `
-const calls = `import {createCounter} from '../shared/utils/createCounter'
-import {createCounter as same} from '#shared/utils/createCounter'
+const calls = `import { createCounter } from '../shared/utils/createCounter'
+import { createCounter as same } from '#shared/utils/createCounter'
 createCounter()
 same()
 `
@@ -23,26 +23,26 @@ export const gate = createGate()
 `,
     'shared/config.ts': `const config = useRuntimeConfig()
 `,
-    'shared/explicit.ts': `import {createStore} from '#imports'
+    'shared/explicit.ts': `import { createStore } from '#imports'
 const $count = createStore(0)
 `,
     'shared/skipped/count.ts': `export const $count = createStore(0)
 `,
     'shared/utils/createCounter.ts': store,
     'app/page.ts': calls,
-    'app/explicit.ts': `import {createStore} from '#imports'
+    'app/explicit.ts': `import { createStore } from '#imports'
 const $count = createStore(0)
 `,
-    'server/api.ts': `const event = createEvent(req, res)
+    'server/api.ts': `const event = createEvent(request, response)
 `,
-    'modules/foo/runtime/server/api.ts': `const event = createEvent(req, res)
+    'modules/auth/runtime/server/api.ts': `const event = createEvent(request, response)
 `,
-    '.nuxt/dist/server/count.mjs': `import {createStore} from 'effector'
+    '.nuxt/dist/server/count.mjs': `import { createStore } from 'effector'
 const $count = createStore(0, {sid: 'from vite'})
 `,
     'node_modules/.pnpm/layer/app/count.ts': store,
     'node_modules/.pnpm/layer/app/createCounter.ts': store,
-    'node_modules/.pnpm/layer/app/page.ts': `import {createCounter} from './createCounter'
+    'node_modules/.pnpm/layer/app/page.ts': `import { createCounter } from './createCounter'
 createCounter()
 `,
     'node_modules/.pnpm/layer/shared/count.ts': `export const $count = createStore(0)
@@ -136,7 +136,7 @@ test('createEvent of h3 is not touched', () => {
   const { result } = output
 
   expect(result['server/api.ts'].nitro).toBeUndefined()
-  expect(result['modules/foo/runtime/server/api.ts'].nitro).toBeUndefined()
+  expect(result['modules/auth/runtime/server/api.ts'].nitro).toBeUndefined()
 })
 
 test('the output of Vite is not transformed again', () => {
@@ -240,10 +240,10 @@ function start(index: number, payload: Payload) {
       },
     },
     vueApp: { use },
-    hook: (name: string, fn: () => void) => (hooks[name] = fn),
+    hook: (name: string, callback: () => void) => (hooks[name] = callback),
     $router: {
-      beforeEach: (fn: typeof opened) => (opened = fn),
-      beforeResolve: (fn: (to: object) => void) => guards.push(fn),
+      beforeEach: (callback: typeof opened) => (opened = callback),
+      beforeResolve: (callback: (to: object) => void) => guards.push(callback),
     },
   }
   const { provide } = setup(app)
@@ -290,7 +290,7 @@ async function render(values: Record<string, unknown>) {
 }
 
 test('a scope goes from the server to the browser', async () => {
-  const error = Object.assign(new TypeError('no'), { code: 'E', fn() {} })
+  const error = Object.assign(new TypeError('no'), { code: 'E', retry() {} })
   const { scope } = start(
     1,
     await render({ first: error, second: new Money(5) }),

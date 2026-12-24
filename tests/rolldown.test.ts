@@ -7,25 +7,25 @@ import { LibraryCase, run } from './run'
 
 const files = {
   'package.json': '{"name": "library"}',
-  'main.ts': `import {createStore} from 'effector'
-import {debounce} from 'patronum'
-import {createCounter} from './lib/counter'
+  'main.ts': `import { createStore } from 'effector'
+import { debounce } from 'patronum'
+import { createCounter } from './lib/counter'
 export * as App from './App.vue'
-export {$old} from './legacy/old'
-export const $a = createStore(0)
-export const b = debounce($a, 1)
-export const c = createCounter()
+export { $old } from './legacy/old'
+export const $count = createStore(0)
+export const debounced = debounce($count, 1)
+export const counter = createCounter()
 `,
-  'lib/counter.ts': `import {createStore} from 'effector'
+  'lib/counter.ts': `import { createStore } from 'effector'
 export const createCounter = () => createStore(0)
 `,
-  'legacy/old.ts': `import {createStore} from 'effector'
+  'legacy/old.ts': `import { createStore } from 'effector'
 export const $old = createStore(0)
 `,
-  'App.vue': `<template><p>{{ $b }}</p></template>
+  'App.vue': `<template><p>{{ $title }}</p></template>
 <script setup lang="ts">
-import {createStore} from 'effector'
-const $b = createStore(0)
+import { createStore } from 'effector'
+const $title = createStore(0)
 </script>
 `,
 }
@@ -59,9 +59,9 @@ test('packages built at the same time with one plugin', async () => {
   const createPackage = (name: string) => ({
     [`${name}/package.json`]: `{"name": "${name}"}`,
     [`${name}/lib/counter.ts`]: files['lib/counter.ts'],
-    [`${name}/main.ts`]: `import {createCounter} from './lib/counter'
-export const a = createCounter()
-export const b = createCounter()
+    [`${name}/main.ts`]: `import { createCounter } from './lib/counter'
+export const likes = createCounter()
+export const views = createCounter()
 `,
   })
 
@@ -125,7 +125,7 @@ test('an alias in factories is the one of the project', async () => {
   const createPackage = (name: string) => ({
     [`${name}/tsconfig.json`]: `{"compilerOptions": {"paths": {"@/*": ["./src/*"]}}, "include": ["src"]}`,
     [`${name}/src/counter.ts`]: files['lib/counter.ts'],
-    [`${name}/src/model.ts`]: `import {createCounter} from '@/counter'
+    [`${name}/src/model.ts`]: `import { createCounter } from '@/counter'
 export const ${name} = createCounter()
 `,
   })
@@ -156,9 +156,9 @@ test.each(['vite', 'rolldown'] as const)(
       files: {
         'tsconfig.json': `{"compilerOptions": {"paths": {"@/*": ["./src/*"]}}, "include": ["src"]}`,
         'main.ts': `export * from './src/model'`,
-        'src/model.ts': `import {createCounter} from './counter'
-export const a = createCounter()
-export const b = createCounter()
+        'src/model.ts': `import { createCounter } from './counter'
+export const likes = createCounter()
+export const views = createCounter()
 `,
         'src/counter.ts': files['lib/counter.ts'],
       },
