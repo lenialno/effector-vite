@@ -175,6 +175,7 @@ export function createTransform(
     addLoc = false,
     debugSids = false,
     transformLegacyDomainMethods = false,
+    forceScope = false,
   }: CoreOptions,
   /** warnings that are printed already */
   reported = new Set<string>(),
@@ -184,6 +185,7 @@ export function createTransform(
     addLoc,
     debugSids,
     transformLegacyDomainMethods,
+    forceScope,
   }
   const factories = createFactories(factoryEntries, reported)
   /**

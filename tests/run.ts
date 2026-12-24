@@ -390,6 +390,7 @@ async function nuxt({ files, options, layers = [], links = {} }: NuxtCase) {
           { from: 'effector', name: 'createStore' },
           { from: 'effector', name: 'createEvent' },
           { from: 'effector-vue/composition', name: 'createGate' },
+          { from: 'effector-vue/composition', name: 'useUnit' },
           { from: '#app/nuxt', name: 'useRuntimeConfig' },
         ].map(item => [item.name, item]),
       ),

@@ -61,6 +61,17 @@ export type TransformOptions = {
    * @default false
    */
   transformLegacyDomainMethods?: boolean
+  /**
+   * Add `forceScope: true` to `useUnit` and other hooks. A component that has no
+   * scope above it throws then, and does not read global values. A call with
+   * options of its own is left as is.
+   *
+   * It works for effector-react, effector-solid and `effector-vue/composition`
+   * 23.3 or newer. Hooks have to be imported, or come from Nuxt.
+   *
+   * @default false
+   */
+  forceScope?: boolean
 }
 
 export type EffectorPluginOptions = TransformOptions & {

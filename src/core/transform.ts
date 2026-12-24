@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+import { addForceScope } from './hooks'
 import { AstNode, ImportBinding, Scope, findBinding, walk } from './scope'
 import type { Insertion } from './insert'
 
@@ -345,6 +346,7 @@ export type TransformOptions = {
   addLoc: boolean
   debugSids: boolean
   transformLegacyDomainMethods: boolean
+  forceScope: boolean
 }
 
 type Position = { line: number; column: number }
@@ -477,6 +479,9 @@ export function transformCalls({
 
     const callArguments: AstNode[] | undefined = node.arguments
     if (!callArguments) continue
+    if (options.forceScope && callee.from === 'module') {
+      addForceScope(callee, callArguments, editor)
+    }
     const method =
       callee.from === 'module'
         ? read(read(modules, callee.source) || {}, callee.method)

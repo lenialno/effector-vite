@@ -132,6 +132,17 @@ test('a function imported from #imports', () => {
   )
 })
 
+test('forceScope with automatic imports', async () => {
+  const { result } = await run<Result>('nuxt', {
+    files: { 'app/page.ts': `const count = useUnit($count)\n` },
+    options: { forceScope: true },
+  } satisfies NuxtCase)
+
+  expect(result['app/page.ts'].vite).toBe(
+    `const count = useUnit($count, {forceScope: true})\n`,
+  )
+})
+
 test('createEvent of h3 is not touched', () => {
   const { result } = output
 
