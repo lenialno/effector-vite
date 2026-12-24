@@ -18,18 +18,18 @@ export default defineConfig({
 })
 ```
 
-| Option                         | Default                | What it does                                                                                                                    |
-| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `factories`                    | `[]`                   | Modules with functions that create units. See [Factories](./factories.md).                                                      |
-| `include`                      | scripts and components | Files to transform                                                                                                              |
-| `exclude`                      | `/\/node_modules\//`   | Files to skip. Your value replaces the default one.                                                                             |
-| `hmr`                          | `true`                 | Removes subscriptions of the previous version of a module, in dev and in the browser only. See [Hot updates](./hot-updates.md). |
-| `addNames`                     | `true`                 | Adds names of variables to units                                                                                                |
-| `addLoc`                       | `false`                | Adds the place in the code to units, for effector-inspector                                                                     |
-| `debugSids`                    | `false`                | Adds the path and the name of the unit to its sid                                                                               |
-| `autoImports`                  | `false`                | For projects where a tool adds imports of effector                                                                              |
-| `transformLegacyDomainMethods` | `false`                | Transforms methods of domains that were not made in the same file, `app.createStore()` for example                              |
-| `forceScope`                   | `false`                | Makes `useUnit` and other hooks throw if there is no scope above the component                                                  |
+| Option                         | Default                | What it does                                                                                                            |
+| ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `factories`                    | `[]`                   | Modules with functions that create units. See [Factories](./factories.md).                                              |
+| `include`                      | scripts and components | Files to transform                                                                                                      |
+| `exclude`                      | `/\/node_modules\//`   | Files to skip. Your value replaces the default one.                                                                     |
+| `hmr`                          | `true`                 | Removes subscriptions of the previous version of a module, in dev and in the browser only. See [HMR](./hot-updates.md). |
+| `addNames`                     | `true`                 | Adds names of variables to units                                                                                        |
+| `addLoc`                       | `false`                | Adds the place in the code to units, for effector-inspector                                                             |
+| `debugSids`                    | `false`                | Adds the path and the name of the unit to its sid                                                                       |
+| `autoImports`                  | `false`                | For projects where a tool adds imports of effector                                                                      |
+| `transformLegacyDomainMethods` | `false`                | Transforms methods of domains that were not made in the same file, `app.createStore()` for example                      |
+| `forceScope`                   | `false`                | Makes `useUnit` and other hooks throw if there is no scope above the component                                          |
 
 ## `include` and `exclude`
 

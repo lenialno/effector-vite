@@ -31,10 +31,10 @@ What the project gets:
 
 - **The same sids in separate builds** of the server and the client.
 - **A scope for every request** in Vike and Nuxt, with its values sent to the browser. In other frameworks the application does it, and the documentation has the code.
-- **Hot updates without duplicates.** In dev the plugin removes subscriptions of the previous version of a module. [Some cases](https://lenialno.github.io/effector-vite/guide/hot-updates#cases-to-handle-yourself) are left to you.
+- **HMR without duplicates.** In dev the plugin removes subscriptions of the previous version of a module. [Some cases](https://lenialno.github.io/effector-vite/guide/hot-updates#cases-to-handle-yourself) are left to you.
 - **No new dependencies.** The parser of Rolldown, which Vite 8 already has, reads the code.
 
-An application without a server can use it too: for names of units in logs and devtools, and for hot updates.
+An application without a server can use it too: for names of units in logs and devtools, and for HMR.
 
 ## Install
 

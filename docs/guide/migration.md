@@ -108,7 +108,7 @@ bun remove @rolldown/plugin-babel @babel/core
 3. Change the options that differ:
    - `forceScope` is `true` or `false` here. In SWC it may be an object, and it also covers `@effector/reflect`. Here it covers only hooks: add `useUnitConfig: { forceScope: true }` to `reflect`, `variant` and `list` by hand.
    - Replace `reactSsr: true` of `effector/babel-plugin` with `forceScope: true`.
-   - Drop `hmr: 'es'` or `hmr: 'cjs'`: hot updates are on by default. Replace `hmr: 'none'` with `hmr: false`. Any string turns hot updates on here.
+   - Drop `hmr: 'es'` or `hmr: 'cjs'`: HMR is on by default. Replace `hmr: 'none'` with `hmr: false`. Any string turns HMR on here.
    - There is no `importName` and no `noDefaults`. What to do depends on the module from `importName`:
      - It has functions of your own that create units. Add it to `factories`. The plugin does not pass `{ sid, name }` to them, so they must work without the second argument: `(defaultState, { sid, name } = {})`. Their units lose the name of the variable: `shortName` is a number or the name that the unit has inside the function.
      - It only exports `createStore` and other methods of effector again. Import them from `effector` itself: `factories` does not help here, see [Limits](./limits.md).

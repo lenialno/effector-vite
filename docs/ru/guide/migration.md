@@ -108,7 +108,7 @@ bun remove @rolldown/plugin-babel @babel/core
 3. Поменяйте опции, которые отличаются:
    - `forceScope` здесь только `true` или `false`. В SWC это может быть объект, и опция действует ещё и на `@effector/reflect`. Здесь она действует только на хуки: в `reflect`, `variant` и `list` добавьте `useUnitConfig: { forceScope: true }` сами.
    - Замените `reactSsr: true` из `effector/babel-plugin` на `forceScope: true`.
-   - Уберите `hmr: 'es'` или `hmr: 'cjs'`: горячие обновления включены по умолчанию. Замените `hmr: 'none'` на `hmr: false`. Любая строка здесь включает горячие обновления.
+   - Уберите `hmr: 'es'` или `hmr: 'cjs'`: HMR включён по умолчанию. Замените `hmr: 'none'` на `hmr: false`. Любая строка здесь включает HMR.
    - Опций `importName` и `noDefaults` нет. Что делать, зависит от модуля из `importName`:
      - В нём ваши функции, которые создают юниты. Добавьте его в `factories`. Плагин не передаёт им `{ sid, name }`, поэтому они должны работать без второго аргумента: `(defaultState, { sid, name } = {})`. Имя переменной у их юнитов теряется: в `shortName` будет число или имя, которое юнит носит внутри функции.
      - Он только реэкспортирует `createStore` и другие методы effector. Импортируйте их прямо из `effector`: `factories` здесь не поможет, см. [Ограничения](./limits.md).
