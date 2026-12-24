@@ -9,9 +9,9 @@ export type AstNode = {
 /** `imported` is `*` for a namespace and `default` for a default import */
 export type ImportBinding = { kind: 'import'; source: string; imported: string }
 
-/** where an identifier comes from */
+/** where an identifier comes from, `id` is the place where a name is declared */
 export type Binding =
-  { kind: 'local'; init?: AstNode; scope?: Scope } | ImportBinding
+  { kind: 'local'; id: AstNode; init?: AstNode; scope?: Scope } | ImportBinding
 
 export type Scope = {
   parent: Scope | null
@@ -33,8 +33,6 @@ export function findBinding(scope: Scope | null, name: string) {
   }
 }
 
-const LOCAL: Binding = { kind: 'local' }
-
 const isNode = (value: any): value is AstNode =>
   value && typeof value === 'object' && typeof value.type === 'string'
 
@@ -43,7 +41,7 @@ function declarePattern(scope: Scope, pattern: AstNode | null) {
   if (!pattern) return
   switch (pattern.type) {
     case 'Identifier':
-      scope.names.set(pattern.name, LOCAL)
+      scope.names.set(pattern.name, { kind: 'local', id: pattern })
       break
     case 'ObjectPattern':
       pattern.properties.forEach((property: AstNode) =>
@@ -95,7 +93,7 @@ function enterScope(node: AstNode, scope: Scope): Scope {
       const target = node.kind === 'var' ? functionScope(scope) : scope
       for (const { id, init } of node.declarations) {
         if (id.type === 'Identifier' && init) {
-          target.names.set(id.name, { kind: 'local', init, scope })
+          target.names.set(id.name, { kind: 'local', id, init, scope })
         } else {
           declarePattern(target, id)
         }

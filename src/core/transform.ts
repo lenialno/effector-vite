@@ -256,7 +256,7 @@ export function readCallee(
 }
 
 /** `createDomain()`, `domain.createDomain()` or a variable that holds it */
-function isDomain(
+export function isDomain(
   node: AstNode,
   scope: Scope,
   findAutoImport: FindAutoImport,

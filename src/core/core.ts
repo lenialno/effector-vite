@@ -3,6 +3,7 @@ import type { createFilter } from 'vite'
 import type { TransformOptions } from '../options'
 import { readers } from './blocks'
 import type { Block } from './blocks'
+import { DOMAIN_STORE, createLostStoreFinder } from './domains'
 import {
   Context,
   DEFAULT_FACTORIES,
@@ -199,6 +200,19 @@ export function createTransform(
           ...(autoImports === true ? methodNames : autoImports || []),
         ])
 
+  const findLostStores = createLostStoreFinder<TransformContext>(
+    async (context, code, file) => {
+      const lang = LANGUAGES[getExtension(file)]
+      if (!lang) return
+      const ast = parseScript(context, code, lang)
+      const scope = createScope(null, true)
+      const calls = collectCalls(ast, scope)
+      const imports = await readAutoImports(calls, file, autoImports)
+      const findAutoImport = (name: string) => imports.get(name)
+      return { file, code, ast, scope, findAutoImport }
+    },
+  )
+
   return function createBuild(root: string, filter?: typeof createFilter) {
     const isIncluded = filter && filter(include, exclude, { resolve: root })
     const { find: findFactories, finish } = factories.createFinder(root)
@@ -234,7 +248,10 @@ export function createTransform(
         files.size > 0 ||
         pattern.test(code) ||
         (isHot && HOT_PATTERN.test(code))
-      if (!isTransformed) return
+      /** a file that only uses a domain may have no word `effector` */
+      const isChecked =
+        !isSkipped && !transformLegacyDomainMethods && DOMAIN_STORE.test(code)
+      if (!isTransformed && !isChecked) return
 
       const blocks = readBlocks
         ? await readBlocks(code)
@@ -284,6 +301,30 @@ export function createTransform(
       const pathFromRoot = (
         isAbsolute(file) ? relative(root, file) : file
       ).replace(/\\/g, '/')
+      if (isChecked && scope) {
+        const lost = await findLostStores(
+          context,
+          { file, code, scope, findAutoImport },
+          allCalls,
+        )
+        const places = lost.flatMap(({ node, name }) => {
+          const { line } = locate(node.start)
+          const place = `${file}:${line}:${name}`
+          if (reported.has(place)) return []
+          reported.add(place)
+          return `${name || 'a store'} (${pathFromRoot}:${line})`
+        })
+        if (places.length > 0) {
+          context.warn(
+            `stores without a sid: ${places.join(', ')}. Their values from ` +
+              `the server are lost, because the plugin knows a domain only by ` +
+              `a variable of the file that creates it. Set ` +
+              `\`transformLegacyDomainMethods: true\`, or call ` +
+              `\`createStore(value, { domain })\` of effector.`,
+          )
+        }
+      }
+      if (!isTransformed) return
       const sources = new Set<string>()
       for (const call of allCalls) {
         const callee = readCallee(call, findAutoImport)

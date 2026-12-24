@@ -53,7 +53,9 @@ export type TransformOptions = {
   /**
    * Transform `anything.createStore()`, `anything.event()` and other methods
    * of a domain. Without it these are only the methods of a domain held in a
-   * variable of the same file, `const domain = createDomain()`.
+   * variable of the same file, `const domain = createDomain()`. Stores of other
+   * domains get no sid. A warning tells about such a store only if the plugin
+   * can see that its object is a domain.
    * effector/babel-plugin and @effector/swc-plugin have it on by default.
    *
    * @default false
