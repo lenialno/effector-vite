@@ -2,7 +2,7 @@
 description: 'After an edit effector keeps subscriptions of the old module, and they run next to the new ones. The plugin removes them in dev.'
 ---
 
-# Hot updates
+# Hot Module Replacement (HMR)
 
 When you save a file, Vite runs its new version, but effector still holds subscriptions of the old one. An event from another file then runs both: a request is sent twice, and a log has two lines. The plugin removes subscriptions of the previous version. The cases that it does not cover are [below](#cases-to-handle-yourself).
 

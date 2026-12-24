@@ -33,10 +33,10 @@ features:
     details: Укажите модуль с функциями, которые создают юниты, и каждое место вызова получит свои sid. Patronum, Farfetched и другие уже в списке.
     link: /ru/guide/factories
     linkText: Фабрики
-  - title: Горячие обновления без дублей
+  - title: HMR без дублей
     details: После правки effector держит подписки старой версии модуля. В dev плагин их убирает.
     link: /ru/guide/hot-updates
-    linkText: Горячие обновления
+    linkText: Горячая замена модулей
   - title: Без новых зависимостей
     details: Код разбирает парсер Rolldown, который уже есть в Vite 8. Babel и SWC не нужны.
     link: /ru/guide/migration

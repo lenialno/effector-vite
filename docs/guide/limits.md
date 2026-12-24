@@ -12,7 +12,7 @@ What does not work, and what works after a setting. Limits of one framework are 
 - Units get no sid if a module of your project exports `createStore` or another method again: `export { createStore } from 'effector'`. There is no warning about it. Import methods from `effector` itself. The plugin has no `importName` option like the one in Babel, and `factories` does not replace it: the sid is still missing.
 - Units get no sid if the method comes from `await import('effector')` or goes through another variable, `const make = createStore`. Import it at the top of the file and call it by its name.
 - Units in an inline `<script type="module">` of `index.html` get no sid. Move the code to a file.
-- Stores do not keep values after an edit of a model in dev: its stores and stores of the files that import it, up to the closest component, go back to their defaults. More about dev is in [Hot updates](./hot-updates.md).
+- Stores do not keep values after an edit of a model in dev: its stores and stores of the files that import it, up to the closest component, go back to their defaults. More about dev is in [HMR](./hot-updates.md).
 
 ## Needs a setting
 

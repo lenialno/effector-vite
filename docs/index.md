@@ -33,10 +33,10 @@ features:
     details: List a module with functions that make units, and every place that calls them gets its own sids. Patronum, Farfetched and others are in the list already.
     link: /guide/factories
     linkText: Factories
-  - title: Hot updates without duplicates
+  - title: HMR without duplicates
     details: After an edit effector keeps subscriptions of the old version of a module. In dev the plugin removes them.
     link: /guide/hot-updates
-    linkText: Hot updates
+    linkText: Hot Module Replacement
   - title: No new dependencies
     details: The parser of Rolldown, which Vite 8 already has, reads the code. Babel and SWC are not needed.
     link: /guide/migration
