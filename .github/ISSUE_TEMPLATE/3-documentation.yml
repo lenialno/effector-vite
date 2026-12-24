@@ -2,6 +2,9 @@ name: Documentation
 description: Missing or wrong text in README or docs
 labels: ['documentation']
 body:
+  - type: markdown
+    attributes:
+      value: Write in English or Russian.
   - type: input
     id: file
     attributes:

@@ -11,13 +11,14 @@ A change goes this way:
 
 ## Issues
 
-Search the [open issues](https://github.com/lenialno/effector-vite/issues) and the [limits](https://lenialno.github.io/effector-vite/guide/limits) first, then pick a template:
+Write in English or Russian. Search the [open issues](https://github.com/lenialno/effector-vite/issues) and the [limits](https://lenialno.github.io/effector-vite/guide/limits) first, then pick a template:
 
 | Template      | When                                                                             |
 | ------------- | -------------------------------------------------------------------------------- |
 | Bug           | the build fails, a sid is missing, values do not arrive, a hot update goes wrong |
 | Proposal      | a new option, a refactoring, a framework or a library that needs no settings     |
 | Documentation | wrong or missing text                                                            |
+| Question      | how to set up the plugin, or something in the docs is not clear                  |
 
 Questions about effector itself go to the [effector community](https://effector.dev/en/introduction/community/).
 

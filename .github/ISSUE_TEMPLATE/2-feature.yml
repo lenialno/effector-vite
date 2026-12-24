@@ -4,7 +4,7 @@ labels: ['enhancement', 'needs triage']
 body:
   - type: markdown
     attributes:
-      value: Agree on the change here before you write the code, so that no work is lost.
+      value: Write in English or Russian. Agree on the change here before you write the code, so that no work is lost.
   - type: textarea
     id: problem
     attributes:
