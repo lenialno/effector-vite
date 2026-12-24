@@ -64,7 +64,7 @@ function defineServerScope(pageContext: PageContext) {
   const scopes = new WeakMap<PageContext, Scope>()
   /**
    * Hooks of the user start before the hooks of an extension. The user may set a
-   * scope there, `fork({handlers})` for example, or later through the setter.
+   * scope there, `fork({ handlers })` for example, or later through the setter.
    */
   const provided = new WeakMap<PageContext, Scope>()
   Object.defineProperty(pageContext, '_effectorOwner', {
@@ -77,11 +77,14 @@ function defineServerScope(pageContext: PageContext) {
   const own = pageContext.effectorScope as Scope | undefined
   if (own) provided.set(original, own)
 
+  const findScope = (owner: PageContext) =>
+    scopes.get(owner) || provided.get(owner)
+
   function readScope(owner: PageContext) {
-    let scope = scopes.get(owner) || provided.get(owner)
+    let scope = findScope(owner)
     if (!scope) {
       /** never another copy, it has the data of its own page */
-      const base = scopes.get(original) || provided.get(original)
+      const base = findScope(original)
       scope = base ? copyScope(base) : fork()
     }
     scopes.set(owner, scope)
@@ -109,7 +112,9 @@ function defineServerScope(pageContext: PageContext) {
    * `pageContext.json`, after all hooks and after the render to a string.
    */
   define(pageContext, '_effectorValues', function () {
-    return scopes.has(this) ? toClient(serialize(readScope(this))) : undefined
+    /** a hook may have filled the scope, and nobody reads it for this page */
+    const isUsed = findScope(this) || findScope(original)
+    return isUsed ? toClient(serialize(readScope(this))) : undefined
   })
 }
 

@@ -11,7 +11,7 @@ import {
   sample,
   serialize,
 } from 'effector'
-import type { Store, StoreWritable } from 'effector'
+import type { Scope, Store, StoreWritable } from 'effector'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import manifest from '../package.json'
 import react from '../src/vike/react/+config'
@@ -333,6 +333,66 @@ test('a scope of the user is taken', () => {
     'set it before the first read',
   )
 })
+
+/** a page that has no `+data` and reads no scope still sends the values */
+test.each<[string, (pageContext: any, scope: Scope) => Promise<void>]>([
+  [
+    'set in a hook of the project',
+    async (pageContext, scope) => {
+      asProxy(pageContext).effectorScope = scope
+      await allSettled(set, { scope, params: 5 })
+      onCreatePageContext(asProxy(pageContext))
+    },
+  ],
+  [
+    'read by the hook that has set it',
+    async (pageContext, scope) => {
+      const proxy = asProxy(pageContext)
+      proxy.effectorScope = scope
+      await allSettled(set, { scope: proxy.effectorScope, params: 5 })
+      onCreatePageContext(asProxy(pageContext))
+    },
+  ],
+  [
+    'given to renderPage',
+    async (pageContext, scope) => {
+      Object.assign(pageContext, { effectorScope: scope })
+      onCreatePageContext(asProxy(pageContext))
+      await allSettled(set, { scope, params: 5 })
+    },
+  ],
+  [
+    'set after the hook of the extension',
+    async (pageContext, scope) => {
+      onCreatePageContext(asProxy(pageContext))
+      asProxy(pageContext).effectorScope = scope
+      await allSettled(set, { scope, params: 5 })
+    },
+  ],
+])('values of a scope that nobody has read: %s', async (_, prepare) => {
+  const pageContext: any = {}
+  await prepare(pageContext, fork())
+
+  expect(pageContext._effectorValues.values).toMatchObject({ first: 5 })
+})
+
+/** one page for every locale, and only the original page knows the scope */
+test.each([false, true])(
+  'copies send values that nobody has read, getScope: %s',
+  async isHookUsed => {
+    const pageContext: any = isHookUsed ? {} : { effectorScope: fork() }
+    const scope = isHookUsed
+      ? getScope(asProxy(pageContext))
+      : pageContext.effectorScope
+    onCreatePageContext(asProxy(pageContext))
+    await allSettled(set, { scope, params: 5 })
+    const [first, second] = [copyOf(pageContext), copyOf(pageContext)]
+    asProxy(second).effectorScope = fork({ values: [[$first, 7]] })
+
+    expect(first._effectorValues.values).toMatchObject({ first: 5 })
+    expect(second._effectorValues.values).toEqual({ first: 7 })
+  },
+)
 
 /** Vike starts the hook of the project before the hook of the extension */
 test.each([false, true])('getScope, isClientSide: %s', isClientSide => {
