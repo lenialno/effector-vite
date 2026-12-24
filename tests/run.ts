@@ -74,6 +74,8 @@ export function createProject(files: Record<string, string>) {
   )
   folders.push(root)
   for (const file in files) {
+    /** `App.vue?raw` is a module, and Windows allows no file with this name */
+    if (file.includes('?')) continue
     mkdirSync(dirname(join(root, file)), { recursive: true })
     writeFileSync(join(root, file), files[file])
   }
