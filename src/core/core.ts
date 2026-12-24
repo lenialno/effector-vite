@@ -164,23 +164,27 @@ type Mode = {
  * them, each with its own root.
  * Without `filter` the bundler applies `include` and `exclude` itself.
  */
-export function createTransform({
-  include,
-  exclude = /\/node_modules\//,
-  factories: factoryEntries = [],
-  autoImports = false,
-  addNames = true,
-  addLoc = false,
-  debugSids = false,
-  transformLegacyDomainMethods = false,
-}: CoreOptions) {
+export function createTransform(
+  {
+    include,
+    exclude = /\/node_modules\//,
+    factories: factoryEntries = [],
+    autoImports = false,
+    addNames = true,
+    addLoc = false,
+    debugSids = false,
+    transformLegacyDomainMethods = false,
+  }: CoreOptions,
+  /** warnings that are printed already */
+  reported = new Set<string>(),
+) {
   const options = {
     addNames,
     addLoc,
     debugSids,
     transformLegacyDomainMethods,
   }
-  const factories = createFactories(factoryEntries)
+  const factories = createFactories(factoryEntries, reported)
   /**
    * A file without any of these words has nothing to change, and a search is
    * cheaper than parsing. With the rest of the options any file may have it.
@@ -197,12 +201,12 @@ export function createTransform({
 
   return function createBuild(root: string, filter?: typeof createFilter) {
     const isIncluded = filter && filter(include, exclude, { resolve: root })
-    const findFactories = factories.createFinder(root)
+    const { find: findFactories, finish } = factories.createFinder(root)
     const findPackage = createPackageFinder(root)
     /** files that had units, the last one of them may be removed */
     const hotFiles = new Set<string>()
 
-    return async function transform(
+    async function transform(
       context: TransformContext,
       code: string,
       id: string,
@@ -388,5 +392,7 @@ export function createTransform({
       if (insertions.length === 0) return
       return insertText(code, insertions, file)
     }
+
+    return { transform, finish }
   }
 }

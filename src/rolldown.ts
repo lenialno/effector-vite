@@ -25,13 +25,16 @@ function effector({
   const createBuild = createTransform(options)
 
   const createPlugin = (): Plugin => {
-    let transform: ReturnType<typeof createBuild>
+    let build: ReturnType<typeof createBuild>
     return {
       name: 'effector',
       buildStart({ cwd }) {
         /** the dev server of Vite */
         if (!cwd) this.error('use @lenialno/effector-vite in Vite')
-        transform = createBuild(cwd)
+        build = createBuild(cwd)
+      },
+      buildEnd(error) {
+        if (!error) build.finish(this)
       },
       transform: {
         /** the same reason as for `enforce` in the plugin for Vite */
@@ -45,7 +48,7 @@ function effector({
            * from. `rolldown/runtime.js` is one, and it always goes first.
            */
           if (id[0] === '\0') return
-          return transform(this, code, id)
+          return build.transform(this, code, id)
         },
       },
     }

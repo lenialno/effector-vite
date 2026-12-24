@@ -15,7 +15,7 @@ import { realpathSync } from 'fs'
 import { join } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { CoreOptions, createTransform } from './core/core'
-import { createPlugin } from './core/plugin'
+import { createPlugin, reported } from './core/plugin'
 import type { EffectorPluginOptions } from './options'
 
 /** Paths in the options start from the root of the project, in a layer too */
@@ -346,15 +346,19 @@ const effectorModule: NuxtModule<EffectorNuxtOptions> =
        * for the imports that Nuxt adds in `shared`.
        */
       nuxt.hook('nitro:config', config => {
-        const transform = createTransform({
-          ...pluginOptions,
-          /**
-           * Other files get imports from Nitro, whose `createEvent` comes from
-           * h3.
-           */
-          autoImports: (name, file) =>
-            startsWithAny(file, shared) ? findImport(name) : undefined,
-        })(rootDir, createFilter)
+        const { transform } = createTransform(
+          {
+            ...pluginOptions,
+            /**
+             * Other files get imports from Nitro, whose `createEvent` comes from
+             * h3.
+             */
+            autoImports: (name, file) =>
+              startsWithAny(file, shared) ? findImport(name) : undefined,
+          },
+          /** Vite and Nitro transform files of `shared` and warn about them once */
+          reported,
+        )(rootDir, createFilter)
         /** Nitro 2 puts these plugins before its own */
         const { rollupConfig = {} } = config
         const plugin: Plugin = {

@@ -7,6 +7,12 @@ import { CoreOptions, createTransform } from './core'
 /** plugins whose refresh does not look at what a component file exports */
 const isSimpleRefresh = ({ name }: Plugin) => name === 'solid'
 
+/**
+ * Warnings that are printed already. `vite build --app` reads the config again
+ * for every environment, so each of them gets a plugin of its own.
+ */
+export const reported = new Set<string>()
+
 /** in a monorepo only a package with models may have it */
 function hasEffector(root: string) {
   try {
@@ -22,52 +28,64 @@ export function createPlugin(
   filter: typeof createFilter,
   /** by default the `root` of Vite */
   projectRoot?: string,
+  /** plugins of a worker take the one of the project */
+  sharedBuild?: ReturnType<typeof createTransform>,
 ): Plugin[] {
-  const createBuild = createTransform(options)
+  const createBuild = sharedBuild || createTransform(options, reported)
   /** in dev the client and the server are transformed at the same time */
   const builds = new WeakMap<Environment, ReturnType<typeof createBuild>>()
 
-  /** the transform for the environment of this hook */
-  function getTransform({ environment }: { environment: Environment }) {
-    let transform = builds.get(environment)
-    if (!transform) {
+  /** the build of the environment of this hook */
+  function getBuild({ environment }: { environment: Environment }) {
+    let build = builds.get(environment)
+    if (!build) {
       const { root } = environment.config
-      transform = createBuild(projectRoot || root, filter)
-      builds.set(environment, transform)
+      build = createBuild(projectRoot || root, filter)
+      builds.set(environment, build)
     }
-    return transform
+    return build
   }
 
   return [
     {
       name: 'effector',
       enforce: 'pre',
-      config: ({ root = '.', worker, optimizeDeps, environments }) => ({
-        /**
-         * An import added here is not seen by the scan of dependencies, and Vite
-         * would find `effector` late and reload the page. With `exclude` of the
-         * user it would be there twice, bundled and not.
-         */
-        optimizeDeps: {
-          include:
-            hasEffector(root) &&
-            ![optimizeDeps, environments?.client?.optimizeDeps].some(options =>
-              options?.exclude?.includes('effector'),
-            )
-              ? ['effector']
-              : [],
-        },
-        /**
-         * A build takes only these plugins for workers, and the dev server takes
-         * all of them.
-         */
-        worker: worker?.plugins
-          ? {}
-          : {
-              plugins: () =>
-                createPlugin({ hmr, ...options }, filter, projectRoot),
-            },
-      }),
+      config({ root = '.', worker, optimizeDeps, environments }) {
+        const isInRoot = hasEffector(root)
+        const isExcluded = [
+          optimizeDeps,
+          environments?.client?.optimizeDeps,
+        ].some(options => options?.exclude?.includes('effector'))
+        return {
+          /**
+           * An import added here is not seen by the scan of dependencies, and
+           * Vite would find `effector` late and reload the page. With `exclude`
+           * of the user it would be there twice, bundled and not.
+           */
+          optimizeDeps: {
+            include: isInRoot && !isExcluded ? ['effector'] : [],
+          },
+          /**
+           * A build takes only these plugins for workers, and the dev server
+           * takes all of them.
+           */
+          worker: worker?.plugins
+            ? {}
+            : {
+                plugins: () =>
+                  createPlugin(
+                    { hmr, ...options },
+                    filter,
+                    projectRoot,
+                    createBuild,
+                  ),
+              },
+        }
+      },
+      configureServer() {
+        /** after a restart the dev server tells again what is still wrong */
+        reported.clear()
+      },
       buildStart() {
         /**
          * `this.parse` of Vite 7 does not read TypeScript. Without this check
@@ -86,6 +104,15 @@ export function createPlugin(
         if (plugins.filter(({ name }) => name === 'effector').length > 1) {
           this.error('@lenialno/effector-vite is in the config twice')
         }
+      },
+      buildEnd(error) {
+        const { mode, config } = this.environment
+        /**
+         * A worker is built apart from the project, and the dev server does not
+         * know all modules.
+         */
+        if (error || mode !== 'build' || config.isWorker) return
+        getBuild(this).finish(this)
       },
       transform: {
         /**
@@ -119,7 +146,7 @@ export function createPlugin(
             server.hmr !== false
           const isAnyExportAccepted =
             isHot && environment.plugins.some(isSimpleRefresh)
-          return getTransform(this)(this, code, id, {
+          return getBuild(this).transform(this, code, id, {
             isHot,
             isAnyExportAccepted,
           })
@@ -143,7 +170,7 @@ export function createPlugin(
           },
         },
         handler(code, id) {
-          return getTransform(this)(this, code, id)
+          return getBuild(this).transform(this, code, id)
         },
       },
     },
