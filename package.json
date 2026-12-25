@@ -152,7 +152,7 @@
     "solid-js": "^1.9.21",
     "svelte": "^5.63.0",
     "tsdown": "^0.23.11",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vike": "^0.5.1",
     "vike-react": "^0.6.35",
     "vike-solid": "^0.8.11",
